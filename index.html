@@ -49,28 +49,6 @@
       margin: 0 auto;
     }
 
-    .top-nav {
-      display: flex;
-      justify-content: flex-end;
-      margin-bottom: 0.75rem;
-    }
-
-    .nav-link {
-      color: #fcd34d;
-      text-decoration: none;
-      font-size: 0.86rem;
-      font-weight: 600;
-      background: rgba(245, 158, 11, 0.14);
-      border: 1px solid rgba(251, 191, 36, 0.32);
-      padding: 0.5rem 0.9rem;
-      border-radius: 10px;
-      transition: background-color 0.18s ease;
-    }
-
-    .nav-link:hover {
-      background: rgba(245, 158, 11, 0.24);
-    }
-
     header {
       text-align: center;
       margin-bottom: 1.85rem;
@@ -243,7 +221,6 @@
       background: var(--primary-hover);
     }
 
-    /* Edit mode banner */
     .edit-banner {
       display: flex;
       align-items: center;
@@ -271,7 +248,6 @@
       background: rgba(148, 163, 184, 0.28);
     }
 
-    /* Save activity */
     .search-wrap {
       margin-bottom: 0.9rem;
     }
@@ -415,7 +391,6 @@
       font-size: 0.88rem;
     }
 
-    /* Admin Password Modal */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -487,10 +462,6 @@
 </head>
 <body>
   <div class="container">
-    <div class="top-nav">
-      <a class="nav-link" href="./admin.html">Admin Panel (/admin.html) →</a>
-    </div>
-
     <header>
       <div class="badge">Festival Registry</div>
       <h1>Begnas di Tubo</h1>
@@ -514,7 +485,7 @@
           </div>
 
           <div class="field">
-            <label for="businessPermit">Business Permit <span class="locked-tag">Locked · Admin</span></label>
+            <label for="businessPermit">Business Permit <span class="locked-tag">Locked</span></label>
             <input id="businessPermit" name="businessPermit" type="text" value="500.00" disabled readonly />
           </div>
 
@@ -533,7 +504,7 @@
           </div>
 
           <div class="field">
-            <label for="peddlersTax">Peddler's Tax <span class="locked-tag">Locked · Admin Only</span></label>
+            <label for="peddlersTax">Peddler's Tax <span class="locked-tag">Locked</span></label>
             <input id="peddlersTax" name="peddlersTax" type="text" value="50.00" disabled readonly />
           </div>
 
@@ -568,15 +539,15 @@
     </main>
   </div>
 
-  <!-- Admin Password Modal for Edit / Delete -->
+  <!-- Password Modal for Edit / Delete -->
   <div class="modal-backdrop hidden" id="authModal" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
     <div class="modal-card">
-      <h3 class="modal-title" id="authModalTitle">Admin Password Required</h3>
-      <p class="modal-desc" id="authModalDesc">Enter the admin password to continue.</p>
+      <h3 class="modal-title" id="authModalTitle">Password Required</h3>
+      <p class="modal-desc" id="authModalDesc">Enter the required password to continue.</p>
       <form id="authModalForm" novalidate>
         <div class="field">
-          <label for="modalAdminPass">Admin Password</label>
-          <input id="modalAdminPass" type="password" autocomplete="current-password" placeholder="Enter admin password" required />
+          <label for="modalActionPass">Password</label>
+          <input id="modalActionPass" type="password" autocomplete="current-password" placeholder="Enter password" required />
           <div class="error-msg" id="modalPassError"></div>
         </div>
         <div class="modal-actions">
@@ -594,7 +565,8 @@
     const RATES_KEY = "begnas_di_tubo_rates_v1";
     const RECORDS_KEY = "begnas_di_tubo_records_v1";
     const DRAFT_CACHE_KEY = "begnas_di_tubo_cached_info";
-    const DEFAULT_CREDS = { username: "admin", password: "admin" };
+    const DEFAULT_ACTION_PASSWORD = "admin";
+    const DEFAULT_RATES = { permitRate: 500, pricePerSqm: 100, peddlersTax: 50 };
 
     const form = document.getElementById("stallForm");
     const fullNameInput = document.getElementById("fullName");
@@ -625,7 +597,7 @@
     const authModalTitle = document.getElementById("authModalTitle");
     const authModalDesc = document.getElementById("authModalDesc");
     const authModalForm = document.getElementById("authModalForm");
-    const modalAdminPass = document.getElementById("modalAdminPass");
+    const modalActionPass = document.getElementById("modalActionPass");
     const modalPassError = document.getElementById("modalPassError");
     const modalConfirmBtn = document.getElementById("modalConfirmBtn");
     const modalCancelBtn = document.getElementById("modalCancelBtn");
@@ -656,14 +628,16 @@
       return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
     }
 
-    function getAdminPassword() {
+    function getActionPassword() {
       try {
         const raw = localStorage.getItem(CREDS_KEY);
-        if (!raw) return DEFAULT_CREDS.password;
+        if (!raw) return DEFAULT_ACTION_PASSWORD;
         const p = JSON.parse(raw);
-        return typeof p.password === "string" && p.password.length ? p.password : DEFAULT_CREDS.password;
+        if (typeof p.actionPassword === "string" && p.actionPassword.length) return p.actionPassword;
+        if (typeof p.password === "string" && p.password.length) return p.password;
+        return DEFAULT_ACTION_PASSWORD;
       } catch {
-        return DEFAULT_CREDS.password;
+        return DEFAULT_ACTION_PASSWORD;
       }
     }
 
@@ -685,15 +659,15 @@
     function getRates() {
       try {
         const raw = localStorage.getItem(RATES_KEY);
-        if (!raw) return { permitRate: 500, pricePerSqm: 100, peddlersTax: 50 };
+        if (!raw) return { ...DEFAULT_RATES };
         const p = JSON.parse(raw);
         return {
-          permitRate: Number.isFinite(Number(p.permitRate)) ? Number(p.permitRate) : 500,
-          pricePerSqm: Number.isFinite(Number(p.pricePerSqm)) ? Number(p.pricePerSqm) : 100,
-          peddlersTax: Number.isFinite(Number(p.peddlersTax)) ? Number(p.peddlersTax) : 50
+          permitRate: Number.isFinite(Number(p.permitRate)) ? Number(p.permitRate) : DEFAULT_RATES.permitRate,
+          pricePerSqm: Number.isFinite(Number(p.pricePerSqm)) ? Number(p.pricePerSqm) : DEFAULT_RATES.pricePerSqm,
+          peddlersTax: Number.isFinite(Number(p.peddlersTax)) ? Number(p.peddlersTax) : DEFAULT_RATES.peddlersTax
         };
       } catch {
-        return { permitRate: 500, pricePerSqm: 100, peddlersTax: 50 };
+        return { ...DEFAULT_RATES };
       }
     }
 
@@ -712,29 +686,32 @@
 
     function computeTotals() {
       const editing = getEditingRecord();
+      const rates = getRates();
       const { permitRate, pricePerSqm, peddlersTax } = editing
-        ? { permitRate: editing.permitRate, pricePerSqm: editing.pricePerSqm, peddlersTax: editing.peddlersTax }
-        : getRates();
+        ? {
+            permitRate: Number(editing.permitRate ?? rates.permitRate),
+            pricePerSqm: Number(editing.pricePerSqm ?? rates.pricePerSqm),
+            peddlersTax: Number(editing.peddlersTax ?? rates.peddlersTax)
+          }
+        : rates;
 
       const dims = parseDimensions(landAreaInput.value);
       const area = dims ? dims.area : 0;
       const days = Math.max(0, parseFloat(daysCountInput.value) || 0);
 
-      businessPermitInput.value = permitRate.toFixed(2);
-      peddlersTaxInput.value = peddlersTax.toFixed(2);
+      businessPermitInput.value = Number(permitRate).toFixed(2);
+      peddlersTaxInput.value = Number(peddlersTax).toFixed(2);
       rateHint.textContent = editing
-        ? `Price per sq. m. (rate saved with this record): ${pricePerSqm.toFixed(2)}`
-        : `Price per sq. m. (from admin.html): ${pricePerSqm.toFixed(2)}`;
+        ? `Price per sq. m. (rate saved with this record): ${Number(pricePerSqm).toFixed(2)}`
+        : `Price per sq. m.: ${Number(pricePerSqm).toFixed(2)}`;
       areaHint.textContent = dims
         ? `${dims.label} = ${area} sq. m.`
         : "Write it as length x width, e.g. 7x4.";
 
-      const total = permitRate + peddlersTax + (area * pricePerSqm * days);
+      const total = Number(permitRate) + Number(peddlersTax) + area * Number(pricePerSqm) * days;
       totalPriceInput.value = total.toFixed(2);
       return { permitRate, pricePerSqm, peddlersTax, area, days, total };
     }
-
-    /* ---------- Draft cache (new entries only) ---------- */
 
     function cacheFormInfo() {
       if (editingId) return;
@@ -783,8 +760,6 @@
       }
     });
 
-    /* ---------- Validation ---------- */
-
     function clearErrors() {
       [nameError, areaError, daysError].forEach((el) => (el.textContent = ""));
       [fullNameInput, landAreaInput, daysCountInput].forEach((el) => el.classList.remove("invalid"));
@@ -819,18 +794,18 @@
       return { name, dims: dims.label, area: dims.area, days };
     }
 
-    /* ---------- Admin Password Modal for Edit & Delete ---------- */
+    /* ---------- Password Modal for Edit & Delete ---------- */
 
     function openPasswordModal({ title, desc, confirmLabel, onSuccess }) {
       pendingAuthAction = onSuccess;
       authModalTitle.textContent = title;
       authModalDesc.textContent = desc;
       modalConfirmBtn.textContent = confirmLabel || "Confirm";
-      modalAdminPass.value = "";
+      modalActionPass.value = "";
       modalPassError.textContent = "";
-      modalAdminPass.classList.remove("invalid");
+      modalActionPass.classList.remove("invalid");
       authModal.classList.remove("hidden");
-      modalAdminPass.focus();
+      modalActionPass.focus();
     }
 
     function closePasswordModal() {
@@ -838,11 +813,10 @@
       authModal.classList.add("hidden");
       authModalForm.reset();
       modalPassError.textContent = "";
-      modalAdminPass.classList.remove("invalid");
+      modalActionPass.classList.remove("invalid");
     }
 
     modalCancelBtn.addEventListener("click", closePasswordModal);
-
     authModal.addEventListener("click", (e) => {
       if (e.target === authModal) closePasswordModal();
     });
@@ -850,13 +824,12 @@
     authModalForm.addEventListener("submit", (e) => {
       e.preventDefault();
       modalPassError.textContent = "";
-      modalAdminPass.classList.remove("invalid");
+      modalActionPass.classList.remove("invalid");
 
-      const entered = modalAdminPass.value;
-      if (entered !== getAdminPassword()) {
-        modalPassError.textContent = "Incorrect admin password.";
-        modalAdminPass.classList.add("invalid");
-        modalAdminPass.focus();
+      if (modalActionPass.value !== getActionPassword()) {
+        modalPassError.textContent = "Incorrect password.";
+        modalActionPass.classList.add("invalid");
+        modalActionPass.focus();
         return;
       }
 
@@ -865,7 +838,7 @@
       if (typeof callback === "function") callback();
     });
 
-    /* ---------- Save Activity list ---------- */
+    /* ---------- Save Activity List ---------- */
 
     function renderLog() {
       const q = searchInput.value.trim().toLowerCase();
@@ -921,8 +894,8 @@
 
       if (btn.dataset.action === "edit") {
         openPasswordModal({
-          title: "Admin Password to Edit",
-          desc: `Enter the admin password to edit ${rec.name}.`,
+          title: "Password Required to Edit",
+          desc: `Enter the password to edit ${rec.name}.`,
           confirmLabel: "Unlock Edit",
           onSuccess: () => startEdit(rec)
         });
@@ -931,8 +904,8 @@
 
       if (btn.dataset.action === "delete") {
         openPasswordModal({
-          title: "Admin Password to Delete",
-          desc: `Enter the admin password to permanently delete ${rec.name}.`,
+          title: "Password Required to Delete",
+          desc: `Enter the password to delete ${rec.name}.`,
           confirmLabel: "Delete Record",
           onSuccess: () => {
             const next = records.filter((r) => r.id !== id);
@@ -947,8 +920,6 @@
         });
       }
     });
-
-    /* ---------- Edit mode ---------- */
 
     function startEdit(rec) {
       editingId = rec.id;
@@ -983,8 +954,6 @@
 
     cancelEditBtn.addEventListener("click", exitEditMode);
 
-    /* ---------- Save / Update ---------- */
-
     form.addEventListener("submit", (e) => {
       e.preventDefault();
       const parsed = validateForm();
@@ -993,6 +962,7 @@
       const paid = paidStatusSelect.value === "paid";
       const wasEditing = Boolean(editingId);
       const current = loadStoredRecords();
+      const rates = getRates();
 
       let next;
       if (wasEditing) {
@@ -1002,23 +972,36 @@
           exitEditMode();
           return;
         }
-        const total = existing.permitRate + existing.peddlersTax + (parsed.area * existing.pricePerSqm * parsed.days);
-        const updated = { ...existing, name: parsed.name, dims: parsed.dims, area: parsed.area, days: parsed.days, total, paid };
+        const total =
+          Number(existing.permitRate) +
+          Number(existing.peddlersTax) +
+          parsed.area * Number(existing.pricePerSqm) * parsed.days;
+        const updated = {
+          ...existing,
+          name: parsed.name,
+          dims: parsed.dims,
+          area: parsed.area,
+          days: parsed.days,
+          total,
+          paid
+        };
         next = current.map((r) => (r.id === existing.id ? updated : r));
       } else {
-        const { permitRate, pricePerSqm, peddlersTax } = getRates();
-        const total = permitRate + peddlersTax + (parsed.area * pricePerSqm * parsed.days);
+        const total =
+          Number(rates.permitRate) +
+          Number(rates.peddlersTax) +
+          parsed.area * Number(rates.pricePerSqm) * parsed.days;
         next = [
           ...current,
           {
             id: uid(),
             name: parsed.name,
-            permitRate,
+            permitRate: Number(rates.permitRate),
             dims: parsed.dims,
             area: parsed.area,
-            pricePerSqm,
+            pricePerSqm: Number(rates.pricePerSqm),
             days: parsed.days,
-            peddlersTax,
+            peddlersTax: Number(rates.peddlersTax),
             total,
             paid,
             savedAt: new Date().toLocaleString()

@@ -304,7 +304,7 @@
     <header>
       <div class="badge">Admin Access</div>
       <h1>Begnas di Tubo</h1>
-      <p>Sign in to manage directory file storage, configure rates, and update admin credentials.</p>
+      <p>Sign in to manage directory file storage, configure rates, and update admin &amp; edit/delete passwords.</p>
     </header>
 
     <!-- Login Card -->
@@ -327,7 +327,7 @@
       </form>
     </section>
 
-    <!-- Admin Dashboard (Shown after login) -->
+    <!-- Admin Dashboard -->
     <div class="admin-stack hidden" id="adminDashboard">
       <!-- Directory & File Sync Card -->
       <section class="card" aria-label="Directory and File Settings">
@@ -344,7 +344,7 @@
           <button type="button" class="btn-ghost" id="syncExportBtn">Sync / Export File</button>
         </div>
         <div class="hint" style="margin-top: 0.65rem;">
-          Loads existing Excel/Word records into the registry and writes any records saved on the user page back to your chosen folder (or downloads the file).
+          Loads existing Excel/Word records into this browser's registry and writes saved records to your chosen folder (or downloads the file).
         </div>
       </section>
 
@@ -380,39 +380,46 @@
         </form>
       </section>
 
-      <!-- Change Username & Password Card -->
-      <section class="card" id="credsCard" aria-label="Change Admin Credentials">
-        <h2 class="card-title">Change Username &amp; Password</h2>
+      <!-- Change Admin Username/Password & Edit/Delete Password -->
+      <section class="card" id="credsCard" aria-label="Change Credentials and Action Password">
+        <h2 class="card-title">Admin Credentials &amp; Edit/Delete Password</h2>
         <form id="credsForm" novalidate>
           <div class="field">
-            <label for="currentPassInput">Current Password</label>
-            <input id="currentPassInput" type="password" autocomplete="current-password" placeholder="Enter current password" required />
+            <label for="currentPassInput">Current Admin Password</label>
+            <input id="currentPassInput" type="password" autocomplete="current-password" placeholder="Enter current admin password" required />
             <div class="error-msg" id="currentPassError"></div>
           </div>
 
           <div class="field">
-            <label for="newUsernameInput">New Username</label>
-            <input id="newUsernameInput" type="text" autocomplete="username" placeholder="Enter new username" required />
+            <label for="newUsernameInput">New Admin Username</label>
+            <input id="newUsernameInput" type="text" autocomplete="username" placeholder="Enter new admin username" required />
             <div class="error-msg" id="newUsernameError"></div>
             <div class="hint">At least 3 characters.</div>
           </div>
 
           <div class="field">
-            <label for="newPasswordInput">New Password</label>
-            <input id="newPasswordInput" type="password" autocomplete="new-password" placeholder="Leave blank to keep current password" />
+            <label for="newPasswordInput">New Admin Password</label>
+            <input id="newPasswordInput" type="password" autocomplete="new-password" placeholder="Leave blank to keep current admin password" />
             <div class="error-msg" id="newPasswordError"></div>
-            <div class="hint">At least 4 characters if changing password.</div>
+            <div class="hint">At least 4 characters if changing admin password.</div>
           </div>
 
           <div class="field">
-            <label for="confirmPasswordInput">Confirm New Password</label>
-            <input id="confirmPasswordInput" type="password" autocomplete="new-password" placeholder="Re-enter new password" />
+            <label for="confirmPasswordInput">Confirm New Admin Password</label>
+            <input id="confirmPasswordInput" type="password" autocomplete="new-password" placeholder="Re-enter new admin password" />
             <div class="error-msg" id="confirmPasswordError"></div>
+          </div>
+
+          <div class="field">
+            <label for="newActionPassInput">Edit &amp; Delete Action Password</label>
+            <input id="newActionPassInput" type="password" autocomplete="off" placeholder="Leave blank to keep current edit/delete password" />
+            <div class="error-msg" id="newActionPassError"></div>
+            <div class="hint">Required when clicking Edit or Delete under Save Activity on the main form.</div>
           </div>
 
           <div class="actions">
             <button type="submit" class="btn-primary">Update Credentials</button>
-            <button type="button" class="btn-ghost" id="resetCredsBtn">Reset Default Login</button>
+            <button type="button" class="btn-ghost" id="resetCredsBtn">Reset Default Credentials</button>
           </div>
         </form>
       </section>
@@ -426,7 +433,11 @@
     const CREDS_KEY = "begnas_di_tubo_creds_v1";
     const RATES_KEY = "begnas_di_tubo_rates_v1";
     const RECORDS_KEY = "begnas_di_tubo_records_v1";
-    const DEFAULT_CREDS = { username: "admin", password: "admin" };
+    const DEFAULT_CREDS = {
+      username: "admin",
+      password: "admin",
+      actionPassword: "admin"
+    };
     const DEFAULT_RATES = { permitRate: 500, pricePerSqm: 100, peddlersTax: 50 };
 
     const H = {
@@ -472,10 +483,12 @@
     const newUsernameInput = document.getElementById("newUsernameInput");
     const newPasswordInput = document.getElementById("newPasswordInput");
     const confirmPasswordInput = document.getElementById("confirmPasswordInput");
+    const newActionPassInput = document.getElementById("newActionPassInput");
     const currentPassError = document.getElementById("currentPassError");
     const newUsernameError = document.getElementById("newUsernameError");
     const newPasswordError = document.getElementById("newPasswordError");
     const confirmPasswordError = document.getElementById("confirmPasswordError");
+    const newActionPassError = document.getElementById("newActionPassError");
     const resetCredsBtn = document.getElementById("resetCredsBtn");
 
     const toast = document.getElementById("toast");
@@ -504,16 +517,16 @@
       return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
     }
 
-    /* ---------- Credentials ---------- */
-
     function loadCreds() {
       try {
         const raw = localStorage.getItem(CREDS_KEY);
         if (!raw) return { ...DEFAULT_CREDS };
         const p = JSON.parse(raw);
+        const password = typeof p.password === "string" && p.password.length ? p.password : DEFAULT_CREDS.password;
         return {
           username: typeof p.username === "string" && p.username.trim() ? p.username.trim() : DEFAULT_CREDS.username,
-          password: typeof p.password === "string" && p.password.length ? p.password : DEFAULT_CREDS.password
+          password,
+          actionPassword: typeof p.actionPassword === "string" && p.actionPassword.length ? p.actionPassword : password
         };
       } catch {
         return { ...DEFAULT_CREDS };
@@ -527,12 +540,14 @@
     function populateCredsForm() {
       const creds = loadCreds();
       credsForm.reset();
-      [currentPassError, newUsernameError, newPasswordError, confirmPasswordError].forEach((el) => (el.textContent = ""));
-      [currentPassInput, newUsernameInput, newPasswordInput, confirmPasswordInput].forEach((el) => el.classList.remove("invalid"));
+      [currentPassError, newUsernameError, newPasswordError, confirmPasswordError, newActionPassError].forEach(
+        (el) => (el.textContent = "")
+      );
+      [currentPassInput, newUsernameInput, newPasswordInput, confirmPasswordInput, newActionPassInput].forEach(
+        (el) => el.classList.remove("invalid")
+      );
       newUsernameInput.value = creds.username;
     }
-
-    /* ---------- Records & File Handling ---------- */
 
     function loadStoredRecords() {
       try {
@@ -811,8 +826,6 @@
       }
     });
 
-    /* ---------- Rates & Auth ---------- */
-
     function loadRates() {
       try {
         const raw = localStorage.getItem(RATES_KEY);
@@ -927,18 +940,31 @@
 
     credsForm.addEventListener("submit", (e) => {
       e.preventDefault();
-      [currentPassError, newUsernameError, newPasswordError, confirmPasswordError].forEach((el) => (el.textContent = ""));
-      [currentPassInput, newUsernameInput, newPasswordInput, confirmPasswordInput].forEach((el) => el.classList.remove("invalid"));
+      [
+        currentPassError,
+        newUsernameError,
+        newPasswordError,
+        confirmPasswordError,
+        newActionPassError
+      ].forEach((el) => (el.textContent = ""));
+      [
+        currentPassInput,
+        newUsernameInput,
+        newPasswordInput,
+        confirmPasswordInput,
+        newActionPassInput
+      ].forEach((el) => el.classList.remove("invalid"));
 
       const creds = loadCreds();
       const currentPass = currentPassInput.value;
       const newUsername = newUsernameInput.value.trim();
       const newPassword = newPasswordInput.value;
       const confirmPassword = confirmPasswordInput.value;
+      const newActionPass = newActionPassInput.value;
       let valid = true;
 
       if (currentPass !== creds.password) {
-        currentPassError.textContent = "Current password is incorrect.";
+        currentPassError.textContent = "Current admin password is incorrect.";
         currentPassInput.classList.add("invalid");
         valid = false;
       }
@@ -950,14 +976,20 @@
       }
 
       if (newPassword.length > 0 && newPassword.length < 4) {
-        newPasswordError.textContent = "New password must be at least 4 characters.";
+        newPasswordError.textContent = "New admin password must be at least 4 characters.";
         newPasswordInput.classList.add("invalid");
         valid = false;
       }
 
       if (newPassword.length > 0 && newPassword !== confirmPassword) {
-        confirmPasswordError.textContent = "Passwords do not match.";
+        confirmPasswordError.textContent = "New admin passwords do not match.";
         confirmPasswordInput.classList.add("invalid");
+        valid = false;
+      }
+
+      if (newActionPass.length > 0 && newActionPass.length < 4) {
+        newActionPassError.textContent = "Edit/delete password must be at least 4 characters.";
+        newActionPassInput.classList.add("invalid");
         valid = false;
       }
 
@@ -965,17 +997,18 @@
 
       const updated = {
         username: newUsername,
-        password: newPassword.length > 0 ? newPassword : creds.password
+        password: newPassword.length > 0 ? newPassword : creds.password,
+        actionPassword: newActionPass.length > 0 ? newActionPass : creds.actionPassword
       };
       saveCreds(updated);
       populateCredsForm();
-      showToast("Username & password updated!");
+      showToast("Credentials & edit/delete password updated!");
     });
 
     resetCredsBtn.addEventListener("click", () => {
       saveCreds({ ...DEFAULT_CREDS });
       populateCredsForm();
-      showToast("Reset login to default (admin / admin)");
+      showToast("Reset default credentials (admin / admin)");
     });
 
     setAuthenticated(sessionStorage.getItem(ADMIN_AUTH_KEY) === "1");
