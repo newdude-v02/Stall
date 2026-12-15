@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Admin — Begnas di Tubo</title>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <style>
     :root {
       --bg: #0b1020;
@@ -40,7 +41,7 @@
     }
 
     .container {
-      max-width: 640px;
+      max-width: 680px;
       margin: 0 auto;
     }
 
@@ -102,6 +103,12 @@
       font-size: 0.94rem;
     }
 
+    .admin-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 1.4rem;
+    }
+
     .card {
       background: var(--surface);
       backdrop-filter: blur(16px);
@@ -133,7 +140,7 @@
       margin-bottom: 0.38rem;
     }
 
-    input {
+    input, select {
       width: 100%;
       background: rgba(11, 16, 32, 0.82);
       border: 1px solid var(--border);
@@ -145,7 +152,12 @@
       transition: border-color 0.18s ease, box-shadow 0.18s ease;
     }
 
-    input:focus {
+    select option {
+      background: #0f172a;
+      color: var(--text);
+    }
+
+    input:focus, select:focus {
       outline: none;
       border-color: var(--border-focus);
       box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.2);
@@ -168,8 +180,37 @@
       margin-top: 0.25rem;
     }
 
+    .folder-status {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #e2e8f0;
+      background: rgba(11, 16, 32, 0.65);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.75rem 0.9rem;
+      margin-bottom: 1rem;
+    }
+
+    .folder-status.connected {
+      color: #6ee7b7;
+      border-color: rgba(16, 185, 129, 0.4);
+    }
+
+    .folder-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.7rem;
+      align-items: center;
+    }
+
+    .folder-controls select {
+      flex: 1;
+      min-width: 190px;
+    }
+
     .actions {
       display: flex;
+      flex-wrap: wrap;
       gap: 0.75rem;
       margin-top: 0.5rem;
     }
@@ -199,6 +240,16 @@
       background: var(--primary-hover);
     }
 
+    .btn-secondary {
+      background: rgba(16, 185, 129, 0.18);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+
+    .btn-secondary:hover {
+      background: rgba(16, 185, 129, 0.28);
+    }
+
     .btn-ghost {
       background: rgba(148, 163, 184, 0.14);
       color: #e2e8f0;
@@ -217,7 +268,7 @@
     }
 
     .hidden {
-      display: none;
+      display: none !important;
     }
 
     .toast {
@@ -253,7 +304,7 @@
     <header>
       <div class="badge">Admin Access</div>
       <h1>Begnas di Tubo</h1>
-      <p>Sign in to configure Business Permit, Price per Square Meter, and Peddler's Tax.</p>
+      <p>Sign in to manage directory file storage and configure Business Permit, Price per Square Meter, and Peddler's Tax.</p>
     </header>
 
     <!-- Login Card -->
@@ -276,37 +327,59 @@
       </form>
     </section>
 
-    <!-- Rates Card (Shown after login) -->
-    <section class="card hidden" id="ratesCard" aria-label="Rate Settings">
-      <h2 class="card-title">Rate Configuration</h2>
-      <form id="ratesForm" novalidate>
-        <div class="field">
-          <label for="permitRate">Business Permit Rate</label>
-          <input id="permitRate" type="number" min="0" step="0.01" required />
-          <div class="error-msg" id="permitError"></div>
-          <div class="hint">Locked on the main registration form.</div>
-        </div>
+    <!-- Admin Dashboard (Shown after login) -->
+    <div class="admin-stack hidden" id="adminDashboard">
+      <!-- Directory & File Sync Card -->
+      <section class="card" aria-label="Directory and File Settings">
+        <h2 class="card-title">Directory &amp; File Storage</h2>
 
-        <div class="field">
-          <label for="pricePerSqm">Price per Square Meter</label>
-          <input id="pricePerSqm" type="number" min="0" step="0.01" required />
-          <div class="error-msg" id="sqmError"></div>
-          <div class="hint">Computed as: Land Area × Price per Square Meter × How Many Days.</div>
-        </div>
+        <div class="folder-status" id="folderStatus">Folder: Not selected yet</div>
 
-        <div class="field">
-          <label for="peddlersTax">Peddler's Tax</label>
-          <input id="peddlersTax" type="number" min="0" step="0.01" required />
-          <div class="error-msg" id="taxError"></div>
-          <div class="hint">Editable only here in Admin; added to Total Overall Price.</div>
+        <div class="folder-controls">
+          <select id="fileTypeSelect" aria-label="Default file type if none exists">
+            <option value="excel">New File: Excel (.xlsx)</option>
+            <option value="word">New File: Word (.doc)</option>
+          </select>
+          <button type="button" class="btn-secondary" id="pickDirBtn">Choose Folder</button>
+          <button type="button" class="btn-ghost" id="syncExportBtn">Sync / Export File</button>
         </div>
+        <div class="hint" style="margin-top: 0.65rem;">
+          Loads existing Excel/Word records into the registry and writes any records saved on the user page back to your chosen folder (or downloads the file).
+        </div>
+      </section>
 
-        <div class="actions">
-          <button type="submit" class="btn-primary">Save Rates</button>
-          <button type="button" class="btn-ghost" id="resetDefaultsBtn">Reset Defaults</button>
-        </div>
-      </form>
-    </section>
+      <!-- Rates Card -->
+      <section class="card" id="ratesCard" aria-label="Rate Settings">
+        <h2 class="card-title">Rate Configuration</h2>
+        <form id="ratesForm" novalidate>
+          <div class="field">
+            <label for="permitRate">Business Permit Rate</label>
+            <input id="permitRate" type="number" min="0" step="0.01" required />
+            <div class="error-msg" id="permitError"></div>
+            <div class="hint">Locked on the main registration form.</div>
+          </div>
+
+          <div class="field">
+            <label for="pricePerSqm">Price per Square Meter</label>
+            <input id="pricePerSqm" type="number" min="0" step="0.01" required />
+            <div class="error-msg" id="sqmError"></div>
+            <div class="hint">Computed as: Land Area × Price per Square Meter × How Many Days.</div>
+          </div>
+
+          <div class="field">
+            <label for="peddlersTax">Peddler's Tax</label>
+            <input id="peddlersTax" type="number" min="0" step="0.01" required />
+            <div class="error-msg" id="taxError"></div>
+            <div class="hint">Editable only here in Admin; added to Total Overall Price.</div>
+          </div>
+
+          <div class="actions">
+            <button type="submit" class="btn-primary">Save Rates</button>
+            <button type="button" class="btn-ghost" id="resetDefaultsBtn">Reset Defaults</button>
+          </div>
+        </form>
+      </section>
+    </div>
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -314,10 +387,25 @@
   <script>
     const ADMIN_AUTH_KEY = "begnas_di_tubo_admin_auth_v1";
     const RATES_KEY = "begnas_di_tubo_rates_v1";
+    const RECORDS_KEY = "begnas_di_tubo_records_v1";
     const DEFAULT_RATES = { permitRate: 500, pricePerSqm: 100, peddlersTax: 50 };
 
+    const H = {
+      name: "Full Name",
+      permit: "Business Permit",
+      dims: "Dimensions (L x W)",
+      area: "Land Area (sq. m.)",
+      price: "Price / sq. m.",
+      days: "How Many Days",
+      tax: "Peddler's Tax",
+      total: "Total Overall Price",
+      paid: "Payment Status",
+      saved: "Saved At"
+    };
+    const HEADERS = [H.name, H.permit, H.dims, H.area, H.price, H.days, H.tax, H.total, H.paid, H.saved];
+
     const loginCard = document.getElementById("loginCard");
-    const ratesCard = document.getElementById("ratesCard");
+    const adminDashboard = document.getElementById("adminDashboard");
     const lockBtn = document.getElementById("lockBtn");
 
     const loginForm = document.getElementById("loginForm");
@@ -325,6 +413,11 @@
     const adminPassInput = document.getElementById("adminPass");
     const userError = document.getElementById("userError");
     const passError = document.getElementById("passError");
+
+    const folderStatus = document.getElementById("folderStatus");
+    const fileTypeSelect = document.getElementById("fileTypeSelect");
+    const pickDirBtn = document.getElementById("pickDirBtn");
+    const syncExportBtn = document.getElementById("syncExportBtn");
 
     const ratesForm = document.getElementById("ratesForm");
     const permitRateInput = document.getElementById("permitRate");
@@ -336,12 +429,310 @@
     const resetDefaultsBtn = document.getElementById("resetDefaultsBtn");
     const toast = document.getElementById("toast");
 
+    let selectedDirHandle = null;
+    let targetFileHandle = null;
+    let targetFileName = "";
+
     function showToast(msg) {
       toast.textContent = msg;
       toast.classList.add("show");
       clearTimeout(showToast._timer);
-      showToast._timer = setTimeout(() => toast.classList.remove("show"), 2500);
+      showToast._timer = setTimeout(() => toast.classList.remove("show"), 2600);
     }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function uid() {
+      return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    }
+
+    function loadStoredRecords() {
+      try {
+        const raw = localStorage.getItem(RECORDS_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveStoredRecords(list) {
+      localStorage.setItem(RECORDS_KEY, JSON.stringify(list));
+    }
+
+    function updateRecordCountStatus() {
+      const count = loadStoredRecords().length;
+      if (!selectedDirHandle) {
+        folderStatus.textContent = `Folder: Not selected yet (${count} record${count === 1 ? "" : "s"} in browser storage)`;
+      } else {
+        folderStatus.textContent = `Folder: "${selectedDirHandle.name}" → ${targetFileName} (${count} record${count === 1 ? "" : "s"})`;
+      }
+    }
+
+    /* ---------- File & Directory Handling ---------- */
+
+    function recordToRow(r) {
+      return [
+        r.name,
+        Number(r.permitRate || 0).toFixed(2),
+        r.dims || "",
+        r.area || 0,
+        Number(r.pricePerSqm || 0).toFixed(2),
+        r.days || 0,
+        Number(r.peddlersTax || 0).toFixed(2),
+        Number(r.total || 0).toFixed(2),
+        r.paid ? "Paid" : "Unpaid",
+        r.savedAt || ""
+      ];
+    }
+
+    function rowsToRecords(headerRow, dataRows) {
+      const idx = {};
+      headerRow.forEach((h, i) => {
+        idx[String(h ?? "").trim().toLowerCase()] = i;
+      });
+      const cell = (row, key) => {
+        const i = idx[key.toLowerCase()];
+        return i === undefined ? "" : String(row[i] ?? "").trim();
+      };
+      const num = (v) => {
+        const n = parseFloat(v);
+        return Number.isFinite(n) ? n : 0;
+      };
+
+      return dataRows
+        .filter((r) => r.some((c) => String(c ?? "").trim() !== ""))
+        .map((r) => ({
+          id: uid(),
+          name: cell(r, H.name),
+          permitRate: num(cell(r, H.permit)),
+          dims: cell(r, H.dims),
+          area: num(cell(r, H.area)),
+          pricePerSqm: num(cell(r, H.price)),
+          days: num(cell(r, H.days)),
+          peddlersTax: num(cell(r, H.tax)),
+          total: num(cell(r, H.total)),
+          paid: cell(r, H.paid).toLowerCase() === "paid",
+          savedAt: cell(r, H.saved)
+        }));
+    }
+
+    function isWordName(name) {
+      return /\.docx?$/i.test(name || "");
+    }
+
+    async function readExcelRecords(fileHandle) {
+      const file = await fileHandle.getFile();
+      if (file.size === 0) return [];
+      const buf = await file.arrayBuffer();
+      const wb = XLSX.read(buf, { type: "array" });
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" });
+      if (rows.length < 2) return [];
+      return rowsToRecords(rows[0], rows.slice(1));
+    }
+
+    async function writeExcelRows(fileHandle, dataRows) {
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.aoa_to_sheet([HEADERS, ...dataRows]);
+      ws["!cols"] = [
+        { wch: 24 }, { wch: 16 }, { wch: 18 }, { wch: 18 }, { wch: 14 },
+        { wch: 14 }, { wch: 14 }, { wch: 18 }, { wch: 16 }, { wch: 22 }
+      ];
+      XLSX.utils.book_append_sheet(wb, ws, "Begnas di Tubo");
+      const out = XLSX.write(wb, { bookType: "xlsx", type: "array" });
+      const writable = await fileHandle.createWritable();
+      await writable.write(out);
+      await writable.close();
+    }
+
+    async function readWordRecords(fileHandle) {
+      const file = await fileHandle.getFile();
+      if (file.size === 0) return [];
+      const text = await file.text();
+      const doc = new DOMParser().parseFromString(text, "text/html");
+
+      let headerRow = Array.from(doc.querySelectorAll("thead th")).map((th) => th.textContent.trim());
+      if (!headerRow.length) {
+        headerRow = Array.from(doc.querySelectorAll("tr th")).map((th) => th.textContent.trim());
+      }
+
+      const dataRows = Array.from(doc.querySelectorAll("tr"))
+        .filter((tr) => tr.querySelector("td"))
+        .map((tr) => Array.from(tr.querySelectorAll("td")).map((td) => td.textContent.trim()));
+
+      return rowsToRecords(headerRow, dataRows);
+    }
+
+    function buildWordHtml(dataRows) {
+      const bodyHtml = dataRows
+        .map(
+          (row) =>
+            `<tr>${row.map((cell) => `<td style="border:1px solid #999;padding:6px;">${escapeHtml(cell)}</td>`).join("")}</tr>`
+        )
+        .join("");
+
+      return `
+        <html xmlns:o="urn:schemas-microsoft-com:office:office"
+              xmlns:w="urn:schemas-microsoft-com:office:word"
+              xmlns="http://www.w3.org/TR/REC-html40">
+        <head><meta charset="utf-8"><title>Begnas di Tubo</title></head>
+        <body style="font-family:Calibri,Arial,sans-serif;">
+          <h2>Begnas di Tubo</h2>
+          <table style="border-collapse:collapse;width:100%;font-size:11pt;">
+            <thead>
+              <tr style="background:#f3f4f6;">
+                ${HEADERS.map((h) => `<th style="border:1px solid #999;padding:6px;text-align:left;">${escapeHtml(h)}</th>`).join("")}
+              </tr>
+            </thead>
+            <tbody>${bodyHtml}</tbody>
+          </table>
+        </body>
+        </html>`;
+    }
+
+    async function writeWordRows(fileHandle, dataRows) {
+      const writable = await fileHandle.createWritable();
+      await writable.write(new Blob(["\ufeff", buildWordHtml(dataRows)], { type: "application/msword" }));
+      await writable.close();
+    }
+
+    async function resolveTargetFile(dirHandle) {
+      let existingExcel = null;
+      let existingWord = null;
+
+      for await (const entry of dirHandle.values()) {
+        if (entry.kind !== "file") continue;
+        const lower = entry.name.toLowerCase();
+        if (!existingExcel && (lower.endsWith(".xlsx") || lower.endsWith(".xls"))) {
+          existingExcel = entry;
+        }
+        if (!existingWord && (lower.endsWith(".doc") || lower.endsWith(".docx"))) {
+          existingWord = entry;
+        }
+      }
+
+      if (existingExcel) {
+        targetFileHandle = existingExcel;
+        targetFileName = existingExcel.name;
+        return { created: false, name: targetFileName };
+      }
+
+      if (existingWord) {
+        targetFileHandle = existingWord;
+        targetFileName = existingWord.name;
+        return { created: false, name: targetFileName };
+      }
+
+      const isWord = fileTypeSelect.value === "word";
+      targetFileName = isWord ? "begnas-di-tubo-stalls.doc" : "begnas-di-tubo-stalls.xlsx";
+      targetFileHandle = await dirHandle.getFileHandle(targetFileName, { create: true });
+
+      const currentRows = loadStoredRecords().map(recordToRow);
+      if (isWord) {
+        await writeWordRows(targetFileHandle, currentRows);
+      } else {
+        await writeExcelRows(targetFileHandle, currentRows);
+      }
+
+      return { created: true, name: targetFileName };
+    }
+
+    async function persistToFileOrDownload(list) {
+      const rows = list.map(recordToRow);
+
+      if (window.showDirectoryPicker && selectedDirHandle && targetFileHandle) {
+        if (isWordName(targetFileName)) {
+          await writeWordRows(targetFileHandle, rows);
+        } else {
+          await writeExcelRows(targetFileHandle, rows);
+        }
+        return true;
+      }
+
+      const isWord = fileTypeSelect.value === "word";
+      const fileName = isWord ? "begnas-di-tubo-stalls.doc" : "begnas-di-tubo-stalls.xlsx";
+      if (isWord) {
+        const blob = new Blob(["\ufeff", buildWordHtml(rows)], { type: "application/msword" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = fileName;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+      } else {
+        const wb = XLSX.utils.book_new();
+        const ws = XLSX.utils.aoa_to_sheet([HEADERS, ...rows]);
+        XLSX.utils.book_append_sheet(wb, ws, "Begnas di Tubo");
+        XLSX.writeFile(wb, fileName);
+      }
+      return false;
+    }
+
+    pickDirBtn.addEventListener("click", async () => {
+      if (!window.showDirectoryPicker) {
+        showToast("Folder picker not supported in this browser; use Sync / Export to download.");
+        return;
+      }
+      try {
+        const dirHandle = await window.showDirectoryPicker({ mode: "readwrite" });
+        selectedDirHandle = dirHandle;
+        targetFileHandle = null;
+        const info = await resolveTargetFile(dirHandle);
+
+        const fileRecords = isWordName(info.name)
+          ? await readWordRecords(targetFileHandle)
+          : await readExcelRecords(targetFileHandle);
+
+        if (fileRecords.length > 0) {
+          saveStoredRecords(fileRecords);
+        } else {
+          const browserRecords = loadStoredRecords();
+          if (browserRecords.length > 0) {
+            await persistToFileOrDownload(browserRecords);
+          }
+        }
+
+        const totalCount = loadStoredRecords().length;
+        folderStatus.textContent = `Folder: "${dirHandle.name}" → ${info.name} (${info.created ? "Created" : "Found"}, ${totalCount} record${totalCount === 1 ? "" : "s"})`;
+        folderStatus.classList.add("connected");
+        showToast(info.created ? `Created ${info.name}` : `Loaded ${totalCount} record(s) from ${info.name}`);
+      } catch (err) {
+        if (err.name !== "AbortError") {
+          showToast("Folder error: " + err.message);
+        }
+      }
+    });
+
+    syncExportBtn.addEventListener("click", async () => {
+      try {
+        const list = loadStoredRecords();
+        const wroteInPlace = await persistToFileOrDownload(list);
+        updateRecordCountStatus();
+        showToast(wroteInPlace ? `Synced ${list.length} record(s) to ${targetFileName}` : `Downloaded ${list.length} record(s)`);
+      } catch (err) {
+        showToast("Sync failed: " + err.message);
+      }
+    });
+
+    window.addEventListener("storage", async (e) => {
+      if (e.key === RECORDS_KEY) {
+        updateRecordCountStatus();
+        if (selectedDirHandle && targetFileHandle) {
+          try {
+            await persistToFileOrDownload(loadStoredRecords());
+          } catch {}
+        }
+      }
+    });
+
+    /* ---------- Rates & Auth ---------- */
 
     function loadRates() {
       try {
@@ -369,12 +760,13 @@
       if (isAuth) {
         sessionStorage.setItem(ADMIN_AUTH_KEY, "1");
         loginCard.classList.add("hidden");
-        ratesCard.classList.remove("hidden");
+        adminDashboard.classList.remove("hidden");
         lockBtn.classList.remove("hidden");
         populateRatesForm();
+        updateRecordCountStatus();
       } else {
         sessionStorage.removeItem(ADMIN_AUTH_KEY);
-        ratesCard.classList.add("hidden");
+        adminDashboard.classList.add("hidden");
         lockBtn.classList.add("hidden");
         loginCard.classList.remove("hidden");
         loginForm.reset();
