@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin — Begnas di Tubo</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --bg-accent: radial-gradient(circle at 15% 15%, rgba(245, 158, 11, 0.2), transparent 45%),
+                   radial-gradient(circle at 85% 20%, rgba(16, 185, 129, 0.16), transparent 45%),
+                   radial-gradient(circle at 50% 90%, rgba(239, 68, 68, 0.12), transparent 50%);
+      --surface: rgba(18, 25, 46, 0.88);
+      --border: rgba(148, 163, 184, 0.18);
+      --border-focus: #fbbf24;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --primary: #f59e0b;
+      --primary-hover: #d97706;
+      --primary-text: #0f172a;
+      --danger: #f43f5e;
+      --radius: 16px;
+      --shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
+      background-image: var(--bg-accent);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 2.25rem 1.25rem;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 640px;
+      margin: 0 auto;
+    }
+
+    .top-nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+    }
+
+    .nav-link {
+      color: #fcd34d;
+      text-decoration: none;
+      font-size: 0.88rem;
+      font-weight: 600;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(251, 191, 36, 0.32);
+      padding: 0.5rem 0.9rem;
+      border-radius: 10px;
+      transition: background-color 0.18s ease;
+    }
+
+    .nav-link:hover {
+      background: rgba(245, 158, 11, 0.24);
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 1.75rem;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #fcd34d;
+      background: rgba(245, 158, 11, 0.15);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      padding: 0.32rem 0.85rem;
+      border-radius: 999px;
+      margin-bottom: 0.65rem;
+    }
+
+    h1 {
+      font-size: clamp(1.8rem, 4vw, 2.4rem);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      background: linear-gradient(135deg, #ffffff 30%, #fcd34d 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 0.3rem;
+    }
+
+    header p {
+      color: var(--muted);
+      font-size: 0.94rem;
+    }
+
+    .card {
+      background: var(--surface);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.75rem;
+      box-shadow: var(--shadow);
+    }
+
+    .card-title {
+      font-size: 1.12rem;
+      font-weight: 700;
+      margin-bottom: 1.25rem;
+      color: #fcd34d;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .field {
+      margin-bottom: 1.1rem;
+    }
+
+    label {
+      display: block;
+      font-size: 0.86rem;
+      font-weight: 500;
+      color: #cbd5e1;
+      margin-bottom: 0.38rem;
+    }
+
+    input {
+      width: 100%;
+      background: rgba(11, 16, 32, 0.82);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.7rem 0.85rem;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.95rem;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    input:focus {
+      outline: none;
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.2);
+    }
+
+    input.invalid {
+      border-color: var(--danger);
+    }
+
+    .error-msg {
+      color: #fda4af;
+      font-size: 0.78rem;
+      margin-top: 0.28rem;
+      min-height: 0.95rem;
+    }
+
+    .hint {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 0.25rem;
+    }
+
+    .actions {
+      display: flex;
+      gap: 0.75rem;
+      margin-top: 0.5rem;
+    }
+
+    button {
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 600;
+      border: none;
+      border-radius: 10px;
+      padding: 0.74rem 1.15rem;
+      cursor: pointer;
+      transition: transform 0.12s ease, background-color 0.18s ease;
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      flex: 1;
+      background: var(--primary);
+      color: var(--primary-text);
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-ghost {
+      background: rgba(148, 163, 184, 0.14);
+      color: #e2e8f0;
+    }
+
+    .btn-ghost:hover {
+      background: rgba(148, 163, 184, 0.24);
+    }
+
+    .btn-lock {
+      background: rgba(244, 63, 94, 0.15);
+      color: #fda4af;
+      border: 1px solid rgba(244, 63, 94, 0.35);
+      padding: 0.42rem 0.75rem;
+      font-size: 0.78rem;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 1.5rem;
+      right: 1.5rem;
+      background: #0f172a;
+      color: #f8fafc;
+      border: 1px solid rgba(251, 191, 36, 0.5);
+      padding: 0.75rem 1.05rem;
+      border-radius: 10px;
+      font-size: 0.86rem;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="top-nav">
+      <a class="nav-link" href="./index.html">← Begnas di Tubo Form</a>
+      <button type="button" class="btn-lock hidden" id="lockBtn">Lock Admin</button>
+    </div>
+
+    <header>
+      <div class="badge">Admin Access</div>
+      <h1>Begnas di Tubo</h1>
+      <p>Sign in to configure Business Permit, Price per Square Meter, and Peddler's Tax.</p>
+    </header>
+
+    <!-- Login Card -->
+    <section class="card" id="loginCard" aria-label="Admin Login">
+      <h2 class="card-title">Admin Sign In</h2>
+      <form id="loginForm" novalidate>
+        <div class="field">
+          <label for="adminUser">Username</label>
+          <input id="adminUser" type="text" autocomplete="username" placeholder="Enter username" required />
+          <div class="error-msg" id="userError"></div>
+        </div>
+
+        <div class="field">
+          <label for="adminPass">Password</label>
+          <input id="adminPass" type="password" autocomplete="current-password" placeholder="Enter password" required />
+          <div class="error-msg" id="passError"></div>
+        </div>
+
+        <button type="submit" class="btn-primary">Sign In</button>
+      </form>
+    </section>
+
+    <!-- Rates Card (Shown after login) -->
+    <section class="card hidden" id="ratesCard" aria-label="Rate Settings">
+      <h2 class="card-title">Rate Configuration</h2>
+      <form id="ratesForm" novalidate>
+        <div class="field">
+          <label for="permitRate">Business Permit Rate</label>
+          <input id="permitRate" type="number" min="0" step="0.01" required />
+          <div class="error-msg" id="permitError"></div>
+          <div class="hint">Locked on the main registration form.</div>
+        </div>
+
+        <div class="field">
+          <label for="pricePerSqm">Price per Square Meter</label>
+          <input id="pricePerSqm" type="number" min="0" step="0.01" required />
+          <div class="error-msg" id="sqmError"></div>
+          <div class="hint">Computed as: Land Area × Price per Square Meter × How Many Days.</div>
+        </div>
+
+        <div class="field">
+          <label for="peddlersTax">Peddler's Tax</label>
+          <input id="peddlersTax" type="number" min="0" step="0.01" required />
+          <div class="error-msg" id="taxError"></div>
+          <div class="hint">Editable only here in Admin; added to Total Overall Price.</div>
+        </div>
+
+        <div class="actions">
+          <button type="submit" class="btn-primary">Save Rates</button>
+          <button type="button" class="btn-ghost" id="resetDefaultsBtn">Reset Defaults</button>
+        </div>
+      </form>
+    </section>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const ADMIN_AUTH_KEY = "begnas_di_tubo_admin_auth_v1";
+    const RATES_KEY = "begnas_di_tubo_rates_v1";
+    const DEFAULT_RATES = { permitRate: 500, pricePerSqm: 100, peddlersTax: 50 };
+
+    const loginCard = document.getElementById("loginCard");
+    const ratesCard = document.getElementById("ratesCard");
+    const lockBtn = document.getElementById("lockBtn");
+
+    const loginForm = document.getElementById("loginForm");
+    const adminUserInput = document.getElementById("adminUser");
+    const adminPassInput = document.getElementById("adminPass");
+    const userError = document.getElementById("userError");
+    const passError = document.getElementById("passError");
+
+    const ratesForm = document.getElementById("ratesForm");
+    const permitRateInput = document.getElementById("permitRate");
+    const pricePerSqmInput = document.getElementById("pricePerSqm");
+    const peddlersTaxInput = document.getElementById("peddlersTax");
+    const permitError = document.getElementById("permitError");
+    const sqmError = document.getElementById("sqmError");
+    const taxError = document.getElementById("taxError");
+    const resetDefaultsBtn = document.getElementById("resetDefaultsBtn");
+    const toast = document.getElementById("toast");
+
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add("show");
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => toast.classList.remove("show"), 2500);
+    }
+
+    function loadRates() {
+      try {
+        const raw = localStorage.getItem(RATES_KEY);
+        if (!raw) return { ...DEFAULT_RATES };
+        const p = JSON.parse(raw);
+        return {
+          permitRate: Number.isFinite(Number(p.permitRate)) ? Number(p.permitRate) : DEFAULT_RATES.permitRate,
+          pricePerSqm: Number.isFinite(Number(p.pricePerSqm)) ? Number(p.pricePerSqm) : DEFAULT_RATES.pricePerSqm,
+          peddlersTax: Number.isFinite(Number(p.peddlersTax)) ? Number(p.peddlersTax) : DEFAULT_RATES.peddlersTax
+        };
+      } catch {
+        return { ...DEFAULT_RATES };
+      }
+    }
+
+    function populateRatesForm() {
+      const rates = loadRates();
+      permitRateInput.value = rates.permitRate;
+      pricePerSqmInput.value = rates.pricePerSqm;
+      peddlersTaxInput.value = rates.peddlersTax;
+    }
+
+    function setAuthenticated(isAuth) {
+      if (isAuth) {
+        sessionStorage.setItem(ADMIN_AUTH_KEY, "1");
+        loginCard.classList.add("hidden");
+        ratesCard.classList.remove("hidden");
+        lockBtn.classList.remove("hidden");
+        populateRatesForm();
+      } else {
+        sessionStorage.removeItem(ADMIN_AUTH_KEY);
+        ratesCard.classList.add("hidden");
+        lockBtn.classList.add("hidden");
+        loginCard.classList.remove("hidden");
+        loginForm.reset();
+      }
+    }
+
+    loginForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      userError.textContent = "";
+      passError.textContent = "";
+      adminUserInput.classList.remove("invalid");
+      adminPassInput.classList.remove("invalid");
+
+      const u = adminUserInput.value.trim();
+      const p = adminPassInput.value;
+
+      if (u !== "admin") {
+        userError.textContent = "Invalid username.";
+        adminUserInput.classList.add("invalid");
+      }
+      if (p !== "admin") {
+        passError.textContent = "Invalid password.";
+        adminPassInput.classList.add("invalid");
+      }
+
+      if (u === "admin" && p === "admin") {
+        setAuthenticated(true);
+        showToast("Admin unlocked");
+      }
+    });
+
+    lockBtn.addEventListener("click", () => {
+      setAuthenticated(false);
+      showToast("Admin locked");
+    });
+
+    ratesForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      [permitError, sqmError, taxError].forEach((el) => (el.textContent = ""));
+      [permitRateInput, pricePerSqmInput, peddlersTaxInput].forEach((el) => el.classList.remove("invalid"));
+
+      const permitVal = parseFloat(permitRateInput.value);
+      const sqmVal = parseFloat(pricePerSqmInput.value);
+      const taxVal = parseFloat(peddlersTaxInput.value);
+      let valid = true;
+
+      if (!Number.isFinite(permitVal) || permitVal < 0) {
+        permitError.textContent = "Enter a valid non-negative permit rate.";
+        permitRateInput.classList.add("invalid");
+        valid = false;
+      }
+      if (!Number.isFinite(sqmVal) || sqmVal < 0) {
+        sqmError.textContent = "Enter a valid non-negative price per square meter.";
+        pricePerSqmInput.classList.add("invalid");
+        valid = false;
+      }
+      if (!Number.isFinite(taxVal) || taxVal < 0) {
+        taxError.textContent = "Enter a valid non-negative peddler's tax.";
+        peddlersTaxInput.classList.add("invalid");
+        valid = false;
+      }
+
+      if (!valid) return;
+
+      localStorage.setItem(
+        RATES_KEY,
+        JSON.stringify({ permitRate: permitVal, pricePerSqm: sqmVal, peddlersTax: taxVal })
+      );
+      showToast("Admin rates saved!");
+    });
+
+    resetDefaultsBtn.addEventListener("click", () => {
+      localStorage.setItem(RATES_KEY, JSON.stringify(DEFAULT_RATES));
+      populateRatesForm();
+      showToast("Reset rates to default");
+    });
+
+    setAuthenticated(sessionStorage.getItem(ADMIN_AUTH_KEY) === "1");
+  </script>
+</body>
+</html>

@@ -1,0 +1,1224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Begnas di Tubo</title>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --bg-accent: radial-gradient(circle at 15% 15%, rgba(245, 158, 11, 0.2), transparent 45%),
+                   radial-gradient(circle at 85% 20%, rgba(16, 185, 129, 0.16), transparent 45%),
+                   radial-gradient(circle at 50% 90%, rgba(239, 68, 68, 0.12), transparent 50%);
+      --surface: rgba(18, 25, 46, 0.88);
+      --surface-elevated: rgba(27, 37, 66, 0.94);
+      --border: rgba(148, 163, 184, 0.18);
+      --border-focus: #fbbf24;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --primary: #f59e0b;
+      --primary-hover: #d97706;
+      --primary-text: #0f172a;
+      --danger: #f43f5e;
+      --radius: 16px;
+      --shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
+      background-image: var(--bg-accent);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 2.25rem 1.25rem;
+      line-height: 1.5;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .container {
+      max-width: 1060px;
+      margin: 0 auto;
+    }
+
+    .top-nav {
+      display: flex;
+      justify-content: flex-end;
+      margin-bottom: 0.75rem;
+    }
+
+    .nav-link {
+      color: #fcd34d;
+      text-decoration: none;
+      font-size: 0.86rem;
+      font-weight: 600;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(251, 191, 36, 0.32);
+      padding: 0.5rem 0.9rem;
+      border-radius: 10px;
+      transition: background-color 0.18s ease;
+    }
+
+    .nav-link:hover {
+      background: rgba(245, 158, 11, 0.24);
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 1.85rem;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #fcd34d;
+      background: rgba(245, 158, 11, 0.15);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      padding: 0.32rem 0.85rem;
+      border-radius: 999px;
+      margin-bottom: 0.65rem;
+    }
+
+    h1 {
+      font-size: clamp(1.9rem, 4.5vw, 2.75rem);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      background: linear-gradient(135deg, #ffffff 30%, #fcd34d 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 0.35rem;
+    }
+
+    header p {
+      color: var(--muted);
+      max-width: 600px;
+      margin: 0 auto;
+      font-size: 0.95rem;
+    }
+
+    .top-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem 1.3rem;
+      margin-bottom: 1.5rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.9rem;
+      box-shadow: var(--shadow);
+    }
+
+    .top-bar-status {
+      font-size: 0.9rem;
+      color: #e2e8f0;
+      font-weight: 600;
+    }
+
+    .top-bar-status.connected {
+      color: #6ee7b7;
+    }
+
+    .top-bar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      align-items: center;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 1.6rem;
+      align-items: start;
+    }
+
+    @media (max-width: 860px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--surface);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.7rem;
+      box-shadow: var(--shadow);
+    }
+
+    .card-title {
+      font-size: 1.12rem;
+      font-weight: 600;
+      margin-bottom: 1.2rem;
+    }
+
+    .field {
+      margin-bottom: 1rem;
+    }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: #cbd5e1;
+      margin-bottom: 0.35rem;
+    }
+
+    label span.req {
+      color: #fb7185;
+    }
+
+    label span.locked-tag {
+      font-size: 0.72rem;
+      color: #fcd34d;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(251, 191, 36, 0.28);
+      padding: 0.1rem 0.45rem;
+      border-radius: 999px;
+      margin-left: 0.35rem;
+      vertical-align: middle;
+    }
+
+    input, select {
+      width: 100%;
+      background: rgba(11, 16, 32, 0.82);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.68rem 0.85rem;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.94rem;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    select option {
+      background: #0f172a;
+      color: var(--text);
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.2);
+    }
+
+    input:disabled, input[readonly] {
+      background: rgba(15, 23, 42, 0.55);
+      color: #e2e8f0;
+      border-style: dashed;
+      cursor: not-allowed;
+    }
+
+    #totalPrice {
+      font-weight: 700;
+      font-size: 1.05rem;
+      color: #6ee7b7;
+      border-color: rgba(16, 185, 129, 0.45);
+      border-style: solid;
+    }
+
+    input.invalid {
+      border-color: var(--danger);
+    }
+
+    .error-msg {
+      color: #fda4af;
+      font-size: 0.78rem;
+      margin-top: 0.28rem;
+      min-height: 0.9rem;
+    }
+
+    .formula-hint {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 0.28rem;
+    }
+
+    button {
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 600;
+      border: none;
+      border-radius: 10px;
+      padding: 0.72rem 1.1rem;
+      cursor: pointer;
+      transition: transform 0.12s ease, background-color 0.18s ease;
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      width: 100%;
+      background: var(--primary);
+      color: var(--primary-text);
+      margin-top: 0.4rem;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background: rgba(16, 185, 129, 0.18);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      padding: 0.55rem 0.9rem;
+      font-size: 0.84rem;
+    }
+
+    .top-bar-actions select {
+      width: auto;
+      padding: 0.55rem 0.75rem;
+      font-size: 0.84rem;
+    }
+
+    /* Edit mode banner */
+    .edit-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(251, 191, 36, 0.4);
+      color: #fcd34d;
+      border-radius: 10px;
+      padding: 0.6rem 0.85rem;
+      margin-bottom: 1.1rem;
+      font-size: 0.86rem;
+      font-weight: 600;
+    }
+
+    .btn-cancel {
+      background: rgba(148, 163, 184, 0.16);
+      color: #e2e8f0;
+      padding: 0.4rem 0.8rem;
+      font-size: 0.8rem;
+      flex-shrink: 0;
+    }
+
+    .btn-cancel:hover {
+      background: rgba(148, 163, 184, 0.28);
+    }
+
+    /* Save activity */
+    .search-wrap {
+      margin-bottom: 0.9rem;
+    }
+
+    .log-count {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 0.35rem;
+    }
+
+    .log-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      max-height: 460px;
+      overflow-y: auto;
+      padding-right: 0.4rem;
+      scroll-behavior: smooth;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(251, 191, 36, 0.45) rgba(11, 16, 32, 0.5);
+    }
+
+    .log-list::-webkit-scrollbar {
+      width: 7px;
+    }
+
+    .log-list::-webkit-scrollbar-track {
+      background: rgba(11, 16, 32, 0.5);
+      border-radius: 999px;
+    }
+
+    .log-list::-webkit-scrollbar-thumb {
+      background: rgba(251, 191, 36, 0.45);
+      border-radius: 999px;
+    }
+
+    .log-list::-webkit-scrollbar-thumb:hover {
+      background: rgba(251, 191, 36, 0.7);
+    }
+
+    .log-item {
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.85rem 1rem;
+      font-size: 0.85rem;
+      flex-shrink: 0;
+    }
+
+    .log-item.is-editing {
+      border-color: rgba(251, 191, 36, 0.65);
+      box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.15);
+    }
+
+    .log-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.6rem;
+    }
+
+    .log-name {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #fcd34d;
+      overflow-wrap: anywhere;
+    }
+
+    .log-area {
+      margin-top: 0.2rem;
+      color: #cbd5e1;
+    }
+
+    .log-area strong {
+      color: var(--text);
+      font-size: 0.95rem;
+    }
+
+    .status {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      padding: 0.2rem 0.6rem;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+
+    .status.paid {
+      color: #6ee7b7;
+      background: rgba(16, 185, 129, 0.16);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+    }
+
+    .status.unpaid {
+      color: #fda4af;
+      background: rgba(244, 63, 94, 0.14);
+      border: 1px solid rgba(244, 63, 94, 0.4);
+    }
+
+    .log-actions {
+      display: flex;
+      gap: 0.5rem;
+      margin-top: 0.7rem;
+      padding-top: 0.65rem;
+      border-top: 1px solid var(--border);
+    }
+
+    .btn-mini {
+      padding: 0.38rem 0.8rem;
+      font-size: 0.78rem;
+      border-radius: 8px;
+    }
+
+    .btn-edit {
+      background: rgba(245, 158, 11, 0.16);
+      color: #fcd34d;
+      border: 1px solid rgba(251, 191, 36, 0.35);
+    }
+
+    .btn-edit:hover {
+      background: rgba(245, 158, 11, 0.28);
+    }
+
+    .btn-delete {
+      background: rgba(244, 63, 94, 0.14);
+      color: #fda4af;
+      border: 1px solid rgba(244, 63, 94, 0.35);
+    }
+
+    .btn-delete:hover {
+      background: rgba(244, 63, 94, 0.26);
+    }
+
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      padding: 2rem 1rem;
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+      font-size: 0.88rem;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 1.5rem;
+      right: 1.5rem;
+      background: #0f172a;
+      color: #f8fafc;
+      border: 1px solid rgba(251, 191, 36, 0.5);
+      padding: 0.75rem 1.05rem;
+      border-radius: 10px;
+      font-size: 0.86rem;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 50;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="top-nav">
+      <a class="nav-link" href="./admin.html">Admin Panel (/admin.html) →</a>
+    </div>
+
+    <header>
+      <div class="badge">Festival Registry</div>
+      <h1>Begnas di Tubo</h1>
+      <p>Enter stall details, compute fees automatically, save to a file in your chosen folder, and clear cached info after saving.</p>
+    </header>
+
+    <div class="top-bar">
+      <div class="top-bar-status" id="folderStatus">Folder: Not selected yet</div>
+      <div class="top-bar-actions">
+        <select id="fileTypeSelect" aria-label="Default file type if none exists">
+          <option value="excel">New File: Excel (.xlsx)</option>
+          <option value="word">New File: Word (.doc)</option>
+        </select>
+        <button type="button" class="btn-secondary" id="pickDirBtn">Choose Folder</button>
+      </div>
+    </div>
+
+    <main class="grid">
+      <section class="card" aria-label="Stall Details Form">
+        <h2 class="card-title" id="formTitle">Stall Details</h2>
+
+        <div class="edit-banner hidden" id="editBanner">
+          <span id="editBannerText">Editing record</span>
+          <button type="button" class="btn-cancel" id="cancelEditBtn">Cancel</button>
+        </div>
+
+        <form id="stallForm" novalidate>
+          <div class="field">
+            <label for="fullName">Full Name <span class="req">*</span></label>
+            <input id="fullName" name="fullName" type="text" placeholder="Enter full name" required />
+            <div class="error-msg" id="nameError"></div>
+          </div>
+
+          <div class="field">
+            <label for="businessPermit">Business Permit <span class="locked-tag">Locked · Admin</span></label>
+            <input id="businessPermit" name="businessPermit" type="text" value="500.00" disabled readonly />
+          </div>
+
+          <div class="field">
+            <label for="landArea">Land Measurement (length x width) <span class="req">*</span></label>
+            <input id="landArea" name="landArea" type="text" inputmode="text" autocomplete="off" placeholder="e.g. 7x4" required />
+            <div class="error-msg" id="areaError"></div>
+            <div class="formula-hint" id="areaHint">Write it as length x width, e.g. 7x4.</div>
+            <div class="formula-hint" id="rateHint">Price per sq. m.: 100.00</div>
+          </div>
+
+          <div class="field">
+            <label for="daysCount">How Many Days <span class="req">*</span></label>
+            <input id="daysCount" name="daysCount" type="number" min="1" step="1" placeholder="e.g. 3" required />
+            <div class="error-msg" id="daysError"></div>
+          </div>
+
+          <div class="field">
+            <label for="peddlersTax">Peddler's Tax <span class="locked-tag">Locked · Admin Only</span></label>
+            <input id="peddlersTax" name="peddlersTax" type="text" value="50.00" disabled readonly />
+          </div>
+
+          <div class="field">
+            <label for="totalPrice">Total Overall Price <span class="locked-tag">Auto · Locked</span></label>
+            <input id="totalPrice" name="totalPrice" type="text" value="550.00" disabled readonly />
+            <div class="formula-hint">Business Permit + Peddler's Tax + (Land Area × Price/sq.m. × Days)</div>
+          </div>
+
+          <div class="field">
+            <label for="paidStatus">Payment Status</label>
+            <select id="paidStatus" name="paidStatus">
+              <option value="unpaid">Unpaid</option>
+              <option value="paid">Paid</option>
+            </select>
+          </div>
+
+          <button type="submit" class="btn-primary" id="saveBtn">Save</button>
+        </form>
+      </section>
+
+      <section class="card" aria-label="Save Log">
+        <h2 class="card-title">Save Activity</h2>
+
+        <div class="search-wrap">
+          <input id="searchInput" type="search" placeholder="Search by name…" autocomplete="off" aria-label="Search records by name" />
+          <div class="log-count" id="logCount"></div>
+        </div>
+
+        <div class="log-list" id="saveLog"></div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const RATES_KEY = "begnas_di_tubo_rates_v1";
+    const DRAFT_CACHE_KEY = "begnas_di_tubo_cached_info";
+
+    const H = {
+      name: "Full Name",
+      permit: "Business Permit",
+      dims: "Dimensions (L x W)",
+      area: "Land Area (sq. m.)",
+      price: "Price / sq. m.",
+      days: "How Many Days",
+      tax: "Peddler's Tax",
+      total: "Total Overall Price",
+      paid: "Payment Status",
+      saved: "Saved At"
+    };
+    const HEADERS = [H.name, H.permit, H.dims, H.area, H.price, H.days, H.tax, H.total, H.paid, H.saved];
+
+    const form = document.getElementById("stallForm");
+    const fullNameInput = document.getElementById("fullName");
+    const businessPermitInput = document.getElementById("businessPermit");
+    const landAreaInput = document.getElementById("landArea");
+    const daysCountInput = document.getElementById("daysCount");
+    const peddlersTaxInput = document.getElementById("peddlersTax");
+    const totalPriceInput = document.getElementById("totalPrice");
+    const paidStatusSelect = document.getElementById("paidStatus");
+    const areaHint = document.getElementById("areaHint");
+    const rateHint = document.getElementById("rateHint");
+
+    const nameError = document.getElementById("nameError");
+    const areaError = document.getElementById("areaError");
+    const daysError = document.getElementById("daysError");
+
+    const formTitle = document.getElementById("formTitle");
+    const editBanner = document.getElementById("editBanner");
+    const editBannerText = document.getElementById("editBannerText");
+    const cancelEditBtn = document.getElementById("cancelEditBtn");
+    const saveBtn = document.getElementById("saveBtn");
+
+    const pickDirBtn = document.getElementById("pickDirBtn");
+    const fileTypeSelect = document.getElementById("fileTypeSelect");
+    const folderStatus = document.getElementById("folderStatus");
+    const searchInput = document.getElementById("searchInput");
+    const logCount = document.getElementById("logCount");
+    const saveLog = document.getElementById("saveLog");
+    const toast = document.getElementById("toast");
+
+    let selectedDirHandle = null;
+    let targetFileHandle = null;
+    let targetFileName = "";
+    let records = [];      // every saved record (mirrors the file)
+    let editingId = null;  // id of the record being edited, if any
+
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add("show");
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => toast.classList.remove("show"), 2800);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function uid() {
+      return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    }
+
+    function getRates() {
+      try {
+        const raw = localStorage.getItem(RATES_KEY);
+        if (!raw) return { permitRate: 500, pricePerSqm: 100, peddlersTax: 50 };
+        const p = JSON.parse(raw);
+        return {
+          permitRate: Number.isFinite(Number(p.permitRate)) ? Number(p.permitRate) : 500,
+          pricePerSqm: Number.isFinite(Number(p.pricePerSqm)) ? Number(p.pricePerSqm) : 100,
+          peddlersTax: Number.isFinite(Number(p.peddlersTax)) ? Number(p.peddlersTax) : 50
+        };
+      } catch {
+        return { permitRate: 500, pricePerSqm: 100, peddlersTax: 50 };
+      }
+    }
+
+    // "7x4" -> { label: "7x4", area: 28 }. Returns null if not in length x width form.
+    function parseDimensions(raw) {
+      const m = String(raw || "").trim().match(/^(\d+(?:\.\d+)?)\s*[x×*]\s*(\d+(?:\.\d+)?)$/i);
+      if (!m) return null;
+      const length = parseFloat(m[1]);
+      const width = parseFloat(m[2]);
+      if (!(length > 0) || !(width > 0)) return null;
+      return { label: `${length}x${width}`, area: Number((length * width).toFixed(4)) };
+    }
+
+    function getEditingRecord() {
+      return editingId ? records.find((r) => r.id === editingId) || null : null;
+    }
+
+    function computeTotals() {
+      // While editing, keep the rates that were saved with the record
+      // so old totals don't silently change when admin rates change.
+      const editing = getEditingRecord();
+      const { permitRate, pricePerSqm, peddlersTax } = editing
+        ? { permitRate: editing.permitRate, pricePerSqm: editing.pricePerSqm, peddlersTax: editing.peddlersTax }
+        : getRates();
+
+      const dims = parseDimensions(landAreaInput.value);
+      const area = dims ? dims.area : 0;
+      const days = Math.max(0, parseFloat(daysCountInput.value) || 0);
+
+      businessPermitInput.value = permitRate.toFixed(2);
+      peddlersTaxInput.value = peddlersTax.toFixed(2);
+      rateHint.textContent = editing
+        ? `Price per sq. m. (rate saved with this record): ${pricePerSqm.toFixed(2)}`
+        : `Price per sq. m. (from admin.html): ${pricePerSqm.toFixed(2)}`;
+      areaHint.textContent = dims
+        ? `${dims.label} = ${area} sq. m.`
+        : "Write it as length x width, e.g. 7x4.";
+
+      const total = permitRate + peddlersTax + (area * pricePerSqm * days);
+      totalPriceInput.value = total.toFixed(2);
+      return { permitRate, pricePerSqm, peddlersTax, area, days, total };
+    }
+
+    /* ---------- Draft cache (new entries only) ---------- */
+
+    function cacheFormInfo() {
+      if (editingId) return; // don't overwrite the new-entry draft while editing
+      localStorage.setItem(
+        DRAFT_CACHE_KEY,
+        JSON.stringify({
+          fullName: fullNameInput.value,
+          landArea: landAreaInput.value,
+          daysCount: daysCountInput.value,
+          paidStatus: paidStatusSelect.value
+        })
+      );
+    }
+
+    function restoreCachedFormInfo() {
+      try {
+        const raw = localStorage.getItem(DRAFT_CACHE_KEY);
+        if (!raw) return;
+        const d = JSON.parse(raw);
+        fullNameInput.value = d.fullName || "";
+        landAreaInput.value = d.landArea || "";
+        daysCountInput.value = d.daysCount || "";
+        paidStatusSelect.value = d.paidStatus === "paid" ? "paid" : "unpaid";
+      } catch {}
+    }
+
+    function deleteCachedInfo() {
+      localStorage.removeItem(DRAFT_CACHE_KEY);
+      sessionStorage.clear();
+      if ("caches" in window) {
+        caches.keys().then((keys) => keys.forEach((k) => caches.delete(k))).catch(() => {});
+      }
+    }
+
+    form.addEventListener("input", () => {
+      cacheFormInfo();
+      computeTotals();
+    });
+
+    window.addEventListener("storage", (e) => {
+      if (e.key === RATES_KEY) computeTotals();
+    });
+
+    /* ---------- Validation ---------- */
+
+    function clearErrors() {
+      [nameError, areaError, daysError].forEach((el) => (el.textContent = ""));
+      [fullNameInput, landAreaInput, daysCountInput].forEach((el) => el.classList.remove("invalid"));
+    }
+
+    // Returns the cleaned values, or null when something is invalid.
+    function validateForm() {
+      let valid = true;
+      clearErrors();
+
+      const name = fullNameInput.value.trim();
+      if (name.length < 2) {
+        nameError.textContent = "Please enter a full name.";
+        fullNameInput.classList.add("invalid");
+        valid = false;
+      }
+
+      const dims = parseDimensions(landAreaInput.value);
+      if (!dims) {
+        areaError.textContent = "Enter the measurement as length x width, e.g. 7x4.";
+        landAreaInput.classList.add("invalid");
+        valid = false;
+      }
+
+      const days = parseFloat(daysCountInput.value);
+      if (!Number.isFinite(days) || days <= 0) {
+        daysError.textContent = "Enter how many days (at least 1).";
+        daysCountInput.classList.add("invalid");
+        valid = false;
+      }
+
+      if (!valid) return null;
+      return { name, dims: dims.label, area: dims.area, days };
+    }
+
+    /* ---------- Records <-> file rows ---------- */
+
+    function recordToRow(r) {
+      return [
+        r.name,
+        r.permitRate.toFixed(2),
+        r.dims,
+        r.area,
+        r.pricePerSqm.toFixed(2),
+        r.days,
+        r.peddlersTax.toFixed(2),
+        r.total.toFixed(2),
+        r.paid ? "Paid" : "Unpaid",
+        r.savedAt
+      ];
+    }
+
+    // Reads rows by header name, so files saved before the
+    // Dimensions / Payment Status columns existed still load.
+    function rowsToRecords(headerRow, dataRows) {
+      const idx = {};
+      headerRow.forEach((h, i) => {
+        idx[String(h ?? "").trim().toLowerCase()] = i;
+      });
+      const cell = (row, key) => {
+        const i = idx[key.toLowerCase()];
+        return i === undefined ? "" : String(row[i] ?? "").trim();
+      };
+      const num = (v) => {
+        const n = parseFloat(v);
+        return Number.isFinite(n) ? n : 0;
+      };
+
+      return dataRows
+        .filter((r) => r.some((c) => String(c ?? "").trim() !== ""))
+        .map((r) => ({
+          id: uid(),
+          name: cell(r, H.name),
+          permitRate: num(cell(r, H.permit)),
+          dims: cell(r, H.dims),
+          area: num(cell(r, H.area)),
+          pricePerSqm: num(cell(r, H.price)),
+          days: num(cell(r, H.days)),
+          peddlersTax: num(cell(r, H.tax)),
+          total: num(cell(r, H.total)),
+          paid: cell(r, H.paid).toLowerCase() === "paid",
+          savedAt: cell(r, H.saved)
+        }));
+    }
+
+    /* ---------- File handling ---------- */
+
+    async function resolveTargetFile(dirHandle) {
+      let existingExcel = null;
+      let existingWord = null;
+
+      for await (const entry of dirHandle.values()) {
+        if (entry.kind !== "file") continue;
+        const lower = entry.name.toLowerCase();
+        if (!existingExcel && (lower.endsWith(".xlsx") || lower.endsWith(".xls"))) {
+          existingExcel = entry;
+        }
+        if (!existingWord && (lower.endsWith(".doc") || lower.endsWith(".docx"))) {
+          existingWord = entry;
+        }
+      }
+
+      if (existingExcel) {
+        targetFileHandle = existingExcel;
+        targetFileName = existingExcel.name;
+        return { created: false, name: targetFileName };
+      }
+
+      if (existingWord) {
+        targetFileHandle = existingWord;
+        targetFileName = existingWord.name;
+        return { created: false, name: targetFileName };
+      }
+
+      const isWord = fileTypeSelect.value === "word";
+      targetFileName = isWord ? "begnas-di-tubo-stalls.doc" : "begnas-di-tubo-stalls.xlsx";
+      targetFileHandle = await dirHandle.getFileHandle(targetFileName, { create: true });
+
+      if (isWord) {
+        await writeWordRows(targetFileHandle, []);
+      } else {
+        await writeExcelRows(targetFileHandle, []);
+      }
+
+      return { created: true, name: targetFileName };
+    }
+
+    async function readExcelRecords(fileHandle) {
+      const file = await fileHandle.getFile();
+      if (file.size === 0) return [];
+      const buf = await file.arrayBuffer();
+      const wb = XLSX.read(buf, { type: "array" });
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" });
+      if (rows.length < 2) return [];
+      return rowsToRecords(rows[0], rows.slice(1));
+    }
+
+    async function writeExcelRows(fileHandle, dataRows) {
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.aoa_to_sheet([HEADERS, ...dataRows]);
+      ws["!cols"] = [
+        { wch: 24 }, { wch: 16 }, { wch: 18 }, { wch: 18 }, { wch: 14 },
+        { wch: 14 }, { wch: 14 }, { wch: 18 }, { wch: 16 }, { wch: 22 }
+      ];
+      XLSX.utils.book_append_sheet(wb, ws, "Begnas di Tubo");
+      const out = XLSX.write(wb, { bookType: "xlsx", type: "array" });
+      const writable = await fileHandle.createWritable();
+      await writable.write(out);
+      await writable.close();
+    }
+
+    async function readWordRecords(fileHandle) {
+      const file = await fileHandle.getFile();
+      if (file.size === 0) return [];
+      const text = await file.text();
+      const doc = new DOMParser().parseFromString(text, "text/html");
+
+      let headerRow = Array.from(doc.querySelectorAll("thead th")).map((th) => th.textContent.trim());
+      if (!headerRow.length) {
+        headerRow = Array.from(doc.querySelectorAll("tr th")).map((th) => th.textContent.trim());
+      }
+
+      const dataRows = Array.from(doc.querySelectorAll("tr"))
+        .filter((tr) => tr.querySelector("td"))
+        .map((tr) => Array.from(tr.querySelectorAll("td")).map((td) => td.textContent.trim()));
+
+      return rowsToRecords(headerRow, dataRows);
+    }
+
+    function buildWordHtml(dataRows) {
+      const bodyHtml = dataRows
+        .map(
+          (row) =>
+            `<tr>${row.map((cell) => `<td style="border:1px solid #999;padding:6px;">${escapeHtml(cell)}</td>`).join("")}</tr>`
+        )
+        .join("");
+
+      return `
+        <html xmlns:o="urn:schemas-microsoft-com:office:office"
+              xmlns:w="urn:schemas-microsoft-com:office:word"
+              xmlns="http://www.w3.org/TR/REC-html40">
+        <head><meta charset="utf-8"><title>Begnas di Tubo</title></head>
+        <body style="font-family:Calibri,Arial,sans-serif;">
+          <h2>Begnas di Tubo</h2>
+          <table style="border-collapse:collapse;width:100%;font-size:11pt;">
+            <thead>
+              <tr style="background:#f3f4f6;">
+                ${HEADERS.map((h) => `<th style="border:1px solid #999;padding:6px;text-align:left;">${escapeHtml(h)}</th>`).join("")}
+              </tr>
+            </thead>
+            <tbody>${bodyHtml}</tbody>
+          </table>
+        </body>
+        </html>`;
+    }
+
+    async function writeWordRows(fileHandle, dataRows) {
+      const writable = await fileHandle.createWritable();
+      await writable.write(new Blob(["\ufeff", buildWordHtml(dataRows)], { type: "application/msword" }));
+      await writable.close();
+    }
+
+    function isWordName(name) {
+      return /\.docx?$/i.test(name || "");
+    }
+
+    // Writes the FULL list of records back to the file (or downloads it
+    // when the browser can't write to a folder).
+    async function persistRecords(list) {
+      const rows = list.map(recordToRow);
+
+      if (window.showDirectoryPicker) {
+        if (isWordName(targetFileName)) {
+          await writeWordRows(targetFileHandle, rows);
+        } else {
+          await writeExcelRows(targetFileHandle, rows);
+        }
+        return;
+      }
+
+      // Fallback: no folder access, so download a fresh copy of everything.
+      const isWord = fileTypeSelect.value === "word";
+      targetFileName = isWord ? "begnas-di-tubo-stalls.doc" : "begnas-di-tubo-stalls.xlsx";
+      if (isWord) {
+        const blob = new Blob(["\ufeff", buildWordHtml(rows)], { type: "application/msword" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = targetFileName;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+      } else {
+        const wb = XLSX.utils.book_new();
+        const ws = XLSX.utils.aoa_to_sheet([HEADERS, ...rows]);
+        XLSX.utils.book_append_sheet(wb, ws, "Begnas di Tubo");
+        XLSX.writeFile(wb, targetFileName);
+      }
+    }
+
+    async function connectFolder(dirHandle) {
+      selectedDirHandle = dirHandle;
+      targetFileHandle = null;
+      const info = await resolveTargetFile(dirHandle);
+      records = isWordName(info.name)
+        ? await readWordRecords(targetFileHandle)
+        : await readExcelRecords(targetFileHandle);
+
+      folderStatus.textContent = `Folder: "${dirHandle.name}" → ${info.name} (${info.created ? "Created" : "Found"}, ${records.length} record${records.length === 1 ? "" : "s"})`;
+      folderStatus.classList.add("connected");
+
+      if (editingId) exitEditMode();
+      renderLog();
+      return info;
+    }
+
+    async function ensureConnected() {
+      if (!window.showDirectoryPicker) return;
+      if (selectedDirHandle && targetFileHandle) return;
+      const handle = selectedDirHandle || (await window.showDirectoryPicker({ mode: "readwrite" }));
+      await connectFolder(handle);
+    }
+
+    pickDirBtn.addEventListener("click", async () => {
+      if (!window.showDirectoryPicker) {
+        showToast("Folder picker not supported in this browser; Save will download the file.");
+        return;
+      }
+      try {
+        const handle = await window.showDirectoryPicker({ mode: "readwrite" });
+        const info = await connectFolder(handle);
+        showToast(info.created ? `Created ${info.name}` : `Loaded ${records.length} record(s) from ${info.name}`);
+      } catch (err) {
+        if (err.name !== "AbortError") {
+          showToast("Folder error: " + err.message);
+        }
+      }
+    });
+
+    /* ---------- Save Activity list ---------- */
+
+    function renderLog() {
+      const q = searchInput.value.trim().toLowerCase();
+      const editing = editingId;
+
+      if (!records.length) {
+        logCount.textContent = "";
+        const msg = window.showDirectoryPicker && !selectedDirHandle
+          ? "No records loaded. Choose a folder to load saved records, or fill in the form and save."
+          : "No records saved yet. Cached form info is deleted right after saving.";
+        saveLog.innerHTML = `<div class="empty">${msg}</div>`;
+        return;
+      }
+
+      // Newest first
+      const visible = records
+        .slice()
+        .reverse()
+        .filter((r) => r.name.toLowerCase().includes(q));
+
+      logCount.textContent = q
+        ? `Showing ${visible.length} of ${records.length} record${records.length === 1 ? "" : "s"}`
+        : `${records.length} record${records.length === 1 ? "" : "s"}`;
+
+      if (!visible.length) {
+        saveLog.innerHTML = `<div class="empty">No names match “${escapeHtml(searchInput.value.trim())}”.</div>`;
+        return;
+      }
+
+      saveLog.innerHTML = visible
+        .map((r) => {
+          const measure = r.dims || (r.area ? `${r.area} sq. m.` : "—");
+          return `
+          <div class="log-item${r.id === editing ? " is-editing" : ""}">
+            <div class="log-top">
+              <span class="log-name">${escapeHtml(r.name)}</span>
+              <span class="status ${r.paid ? "paid" : "unpaid"}">${r.paid ? "Paid" : "Unpaid"}</span>
+            </div>
+            <div class="log-area">Area: <strong>${escapeHtml(measure)}</strong></div>
+            <div class="log-actions">
+              <button type="button" class="btn-mini btn-edit" data-action="edit" data-id="${escapeHtml(r.id)}">Edit</button>
+              <button type="button" class="btn-mini btn-delete" data-action="delete" data-id="${escapeHtml(r.id)}">Delete</button>
+            </div>
+          </div>`;
+        })
+        .join("");
+    }
+
+    searchInput.addEventListener("input", renderLog);
+
+    saveLog.addEventListener("click", async (e) => {
+      const btn = e.target.closest("button[data-action]");
+      if (!btn) return;
+      const id = btn.dataset.id;
+      const rec = records.find((r) => r.id === id);
+      if (!rec) return;
+
+      if (btn.dataset.action === "edit") {
+        startEdit(rec);
+        return;
+      }
+
+      if (btn.dataset.action === "delete") {
+        const label = rec.dims ? `${rec.name} (${rec.dims})` : rec.name;
+        if (!confirm(`Delete the record for ${label}?\nThis also removes it from the saved file.`)) return;
+        try {
+          const next = records.filter((r) => r.id !== id);
+          await persistRecords(next);
+          records = next;
+          if (editingId === id) {
+            exitEditMode();
+          } else {
+            renderLog();
+          }
+          showToast("Record deleted");
+        } catch (err) {
+          showToast("Delete failed: " + err.message);
+        }
+      }
+    });
+
+    /* ---------- Edit mode ---------- */
+
+    function startEdit(rec) {
+      editingId = rec.id;
+      clearErrors();
+      fullNameInput.value = rec.name;
+      landAreaInput.value = rec.dims || "";
+      daysCountInput.value = rec.days || "";
+      paidStatusSelect.value = rec.paid ? "paid" : "unpaid";
+
+      formTitle.textContent = "Edit Stall Details";
+      editBannerText.textContent = `Editing: ${rec.name}`;
+      editBanner.classList.remove("hidden");
+      saveBtn.textContent = "Update Record";
+
+      computeTotals();
+      renderLog();
+      form.scrollIntoView({ behavior: "smooth", block: "start" });
+      fullNameInput.focus();
+    }
+
+    function exitEditMode() {
+      editingId = null;
+      form.reset();
+      clearErrors();
+      formTitle.textContent = "Stall Details";
+      editBanner.classList.add("hidden");
+      saveBtn.textContent = "Save";
+      restoreCachedFormInfo(); // bring back any unfinished new entry
+      computeTotals();
+      renderLog();
+    }
+
+    cancelEditBtn.addEventListener("click", exitEditMode);
+
+    /* ---------- Save / Update ---------- */
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const parsed = validateForm();
+      if (!parsed) return;
+
+      const paid = paidStatusSelect.value === "paid";
+      const wasEditing = Boolean(editingId);
+
+      try {
+        await ensureConnected(); // may load existing records from the file
+
+        let next;
+        if (wasEditing) {
+          const existing = getEditingRecord();
+          if (!existing) {
+            showToast("That record no longer exists.");
+            exitEditMode();
+            return;
+          }
+          const total = existing.permitRate + existing.peddlersTax + (parsed.area * existing.pricePerSqm * parsed.days);
+          const updated = { ...existing, name: parsed.name, dims: parsed.dims, area: parsed.area, days: parsed.days, total, paid };
+          next = records.map((r) => (r.id === existing.id ? updated : r));
+        } else {
+          const { permitRate, pricePerSqm, peddlersTax } = getRates();
+          const total = permitRate + peddlersTax + (parsed.area * pricePerSqm * parsed.days);
+          next = [
+            ...records,
+            {
+              id: uid(),
+              name: parsed.name,
+              permitRate,
+              dims: parsed.dims,
+              area: parsed.area,
+              pricePerSqm,
+              days: parsed.days,
+              peddlersTax,
+              total,
+              paid,
+              savedAt: new Date().toLocaleString()
+            }
+          ];
+        }
+
+        await persistRecords(next);
+        records = next;
+
+        if (wasEditing) {
+          exitEditMode();
+          showToast("Record updated!");
+        } else {
+          form.reset();
+          deleteCachedInfo();
+          computeTotals();
+          renderLog();
+          fullNameInput.focus();
+          showToast("Saved & deleted cached info!");
+        }
+      } catch (err) {
+        if (err.name !== "AbortError") {
+          showToast("Save failed: " + err.message);
+        }
+      }
+    });
+
+    restoreCachedFormInfo();
+    computeTotals();
+    renderLog();
+  </script>
+</body>
+</html>
