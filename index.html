@@ -4,7 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Begnas di Tubo</title>
-  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <style>
     :root {
       --bg: #0b1020;
@@ -106,37 +105,6 @@
       max-width: 600px;
       margin: 0 auto;
       font-size: 0.95rem;
-    }
-
-    .top-bar {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 1rem 1.3rem;
-      margin-bottom: 1.5rem;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 0.9rem;
-      box-shadow: var(--shadow);
-    }
-
-    .top-bar-status {
-      font-size: 0.9rem;
-      color: #e2e8f0;
-      font-weight: 600;
-    }
-
-    .top-bar-status.connected {
-      color: #6ee7b7;
-    }
-
-    .top-bar-actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.6rem;
-      align-items: center;
     }
 
     .grid {
@@ -273,20 +241,6 @@
 
     .btn-primary:hover {
       background: var(--primary-hover);
-    }
-
-    .btn-secondary {
-      background: rgba(16, 185, 129, 0.18);
-      color: #6ee7b7;
-      border: 1px solid rgba(16, 185, 129, 0.35);
-      padding: 0.55rem 0.9rem;
-      font-size: 0.84rem;
-    }
-
-    .top-bar-actions select {
-      width: auto;
-      padding: 0.55rem 0.75rem;
-      font-size: 0.84rem;
     }
 
     /* Edit mode banner */
@@ -494,19 +448,8 @@
     <header>
       <div class="badge">Festival Registry</div>
       <h1>Begnas di Tubo</h1>
-      <p>Enter stall details, compute fees automatically, save to a file in your chosen folder, and clear cached info after saving.</p>
+      <p>Enter stall details, compute fees automatically, save your record, and clear cached info after saving.</p>
     </header>
-
-    <div class="top-bar">
-      <div class="top-bar-status" id="folderStatus">Folder: Not selected yet</div>
-      <div class="top-bar-actions">
-        <select id="fileTypeSelect" aria-label="Default file type if none exists">
-          <option value="excel">New File: Excel (.xlsx)</option>
-          <option value="word">New File: Word (.doc)</option>
-        </select>
-        <button type="button" class="btn-secondary" id="pickDirBtn">Choose Folder</button>
-      </div>
-    </div>
 
     <main class="grid">
       <section class="card" aria-label="Stall Details Form">
@@ -583,21 +526,8 @@
 
   <script>
     const RATES_KEY = "begnas_di_tubo_rates_v1";
+    const RECORDS_KEY = "begnas_di_tubo_records_v1";
     const DRAFT_CACHE_KEY = "begnas_di_tubo_cached_info";
-
-    const H = {
-      name: "Full Name",
-      permit: "Business Permit",
-      dims: "Dimensions (L x W)",
-      area: "Land Area (sq. m.)",
-      price: "Price / sq. m.",
-      days: "How Many Days",
-      tax: "Peddler's Tax",
-      total: "Total Overall Price",
-      paid: "Payment Status",
-      saved: "Saved At"
-    };
-    const HEADERS = [H.name, H.permit, H.dims, H.area, H.price, H.days, H.tax, H.total, H.paid, H.saved];
 
     const form = document.getElementById("stallForm");
     const fullNameInput = document.getElementById("fullName");
@@ -620,19 +550,13 @@
     const cancelEditBtn = document.getElementById("cancelEditBtn");
     const saveBtn = document.getElementById("saveBtn");
 
-    const pickDirBtn = document.getElementById("pickDirBtn");
-    const fileTypeSelect = document.getElementById("fileTypeSelect");
-    const folderStatus = document.getElementById("folderStatus");
     const searchInput = document.getElementById("searchInput");
     const logCount = document.getElementById("logCount");
     const saveLog = document.getElementById("saveLog");
     const toast = document.getElementById("toast");
 
-    let selectedDirHandle = null;
-    let targetFileHandle = null;
-    let targetFileName = "";
-    let records = [];      // every saved record (mirrors the file)
-    let editingId = null;  // id of the record being edited, if any
+    let records = loadStoredRecords();
+    let editingId = null;
 
     function showToast(msg) {
       toast.textContent = msg;
@@ -654,6 +578,21 @@
       return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
     }
 
+    function loadStoredRecords() {
+      try {
+        const raw = localStorage.getItem(RECORDS_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function persistRecords(list) {
+      records = list;
+      localStorage.setItem(RECORDS_KEY, JSON.stringify(list));
+    }
+
     function getRates() {
       try {
         const raw = localStorage.getItem(RATES_KEY);
@@ -669,7 +608,6 @@
       }
     }
 
-    // "7x4" -> { label: "7x4", area: 28 }. Returns null if not in length x width form.
     function parseDimensions(raw) {
       const m = String(raw || "").trim().match(/^(\d+(?:\.\d+)?)\s*[x×*]\s*(\d+(?:\.\d+)?)$/i);
       if (!m) return null;
@@ -684,8 +622,6 @@
     }
 
     function computeTotals() {
-      // While editing, keep the rates that were saved with the record
-      // so old totals don't silently change when admin rates change.
       const editing = getEditingRecord();
       const { permitRate, pricePerSqm, peddlersTax } = editing
         ? { permitRate: editing.permitRate, pricePerSqm: editing.pricePerSqm, peddlersTax: editing.peddlersTax }
@@ -712,7 +648,7 @@
     /* ---------- Draft cache (new entries only) ---------- */
 
     function cacheFormInfo() {
-      if (editingId) return; // don't overwrite the new-entry draft while editing
+      if (editingId) return;
       localStorage.setItem(
         DRAFT_CACHE_KEY,
         JSON.stringify({
@@ -751,6 +687,11 @@
 
     window.addEventListener("storage", (e) => {
       if (e.key === RATES_KEY) computeTotals();
+      if (e.key === RECORDS_KEY) {
+        records = loadStoredRecords();
+        if (editingId && !getEditingRecord()) exitEditMode();
+        else renderLog();
+      }
     });
 
     /* ---------- Validation ---------- */
@@ -760,7 +701,6 @@
       [fullNameInput, landAreaInput, daysCountInput].forEach((el) => el.classList.remove("invalid"));
     }
 
-    // Returns the cleaned values, or null when something is invalid.
     function validateForm() {
       let valid = true;
       clearErrors();
@@ -790,249 +730,6 @@
       return { name, dims: dims.label, area: dims.area, days };
     }
 
-    /* ---------- Records <-> file rows ---------- */
-
-    function recordToRow(r) {
-      return [
-        r.name,
-        r.permitRate.toFixed(2),
-        r.dims,
-        r.area,
-        r.pricePerSqm.toFixed(2),
-        r.days,
-        r.peddlersTax.toFixed(2),
-        r.total.toFixed(2),
-        r.paid ? "Paid" : "Unpaid",
-        r.savedAt
-      ];
-    }
-
-    // Reads rows by header name, so files saved before the
-    // Dimensions / Payment Status columns existed still load.
-    function rowsToRecords(headerRow, dataRows) {
-      const idx = {};
-      headerRow.forEach((h, i) => {
-        idx[String(h ?? "").trim().toLowerCase()] = i;
-      });
-      const cell = (row, key) => {
-        const i = idx[key.toLowerCase()];
-        return i === undefined ? "" : String(row[i] ?? "").trim();
-      };
-      const num = (v) => {
-        const n = parseFloat(v);
-        return Number.isFinite(n) ? n : 0;
-      };
-
-      return dataRows
-        .filter((r) => r.some((c) => String(c ?? "").trim() !== ""))
-        .map((r) => ({
-          id: uid(),
-          name: cell(r, H.name),
-          permitRate: num(cell(r, H.permit)),
-          dims: cell(r, H.dims),
-          area: num(cell(r, H.area)),
-          pricePerSqm: num(cell(r, H.price)),
-          days: num(cell(r, H.days)),
-          peddlersTax: num(cell(r, H.tax)),
-          total: num(cell(r, H.total)),
-          paid: cell(r, H.paid).toLowerCase() === "paid",
-          savedAt: cell(r, H.saved)
-        }));
-    }
-
-    /* ---------- File handling ---------- */
-
-    async function resolveTargetFile(dirHandle) {
-      let existingExcel = null;
-      let existingWord = null;
-
-      for await (const entry of dirHandle.values()) {
-        if (entry.kind !== "file") continue;
-        const lower = entry.name.toLowerCase();
-        if (!existingExcel && (lower.endsWith(".xlsx") || lower.endsWith(".xls"))) {
-          existingExcel = entry;
-        }
-        if (!existingWord && (lower.endsWith(".doc") || lower.endsWith(".docx"))) {
-          existingWord = entry;
-        }
-      }
-
-      if (existingExcel) {
-        targetFileHandle = existingExcel;
-        targetFileName = existingExcel.name;
-        return { created: false, name: targetFileName };
-      }
-
-      if (existingWord) {
-        targetFileHandle = existingWord;
-        targetFileName = existingWord.name;
-        return { created: false, name: targetFileName };
-      }
-
-      const isWord = fileTypeSelect.value === "word";
-      targetFileName = isWord ? "begnas-di-tubo-stalls.doc" : "begnas-di-tubo-stalls.xlsx";
-      targetFileHandle = await dirHandle.getFileHandle(targetFileName, { create: true });
-
-      if (isWord) {
-        await writeWordRows(targetFileHandle, []);
-      } else {
-        await writeExcelRows(targetFileHandle, []);
-      }
-
-      return { created: true, name: targetFileName };
-    }
-
-    async function readExcelRecords(fileHandle) {
-      const file = await fileHandle.getFile();
-      if (file.size === 0) return [];
-      const buf = await file.arrayBuffer();
-      const wb = XLSX.read(buf, { type: "array" });
-      const ws = wb.Sheets[wb.SheetNames[0]];
-      const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" });
-      if (rows.length < 2) return [];
-      return rowsToRecords(rows[0], rows.slice(1));
-    }
-
-    async function writeExcelRows(fileHandle, dataRows) {
-      const wb = XLSX.utils.book_new();
-      const ws = XLSX.utils.aoa_to_sheet([HEADERS, ...dataRows]);
-      ws["!cols"] = [
-        { wch: 24 }, { wch: 16 }, { wch: 18 }, { wch: 18 }, { wch: 14 },
-        { wch: 14 }, { wch: 14 }, { wch: 18 }, { wch: 16 }, { wch: 22 }
-      ];
-      XLSX.utils.book_append_sheet(wb, ws, "Begnas di Tubo");
-      const out = XLSX.write(wb, { bookType: "xlsx", type: "array" });
-      const writable = await fileHandle.createWritable();
-      await writable.write(out);
-      await writable.close();
-    }
-
-    async function readWordRecords(fileHandle) {
-      const file = await fileHandle.getFile();
-      if (file.size === 0) return [];
-      const text = await file.text();
-      const doc = new DOMParser().parseFromString(text, "text/html");
-
-      let headerRow = Array.from(doc.querySelectorAll("thead th")).map((th) => th.textContent.trim());
-      if (!headerRow.length) {
-        headerRow = Array.from(doc.querySelectorAll("tr th")).map((th) => th.textContent.trim());
-      }
-
-      const dataRows = Array.from(doc.querySelectorAll("tr"))
-        .filter((tr) => tr.querySelector("td"))
-        .map((tr) => Array.from(tr.querySelectorAll("td")).map((td) => td.textContent.trim()));
-
-      return rowsToRecords(headerRow, dataRows);
-    }
-
-    function buildWordHtml(dataRows) {
-      const bodyHtml = dataRows
-        .map(
-          (row) =>
-            `<tr>${row.map((cell) => `<td style="border:1px solid #999;padding:6px;">${escapeHtml(cell)}</td>`).join("")}</tr>`
-        )
-        .join("");
-
-      return `
-        <html xmlns:o="urn:schemas-microsoft-com:office:office"
-              xmlns:w="urn:schemas-microsoft-com:office:word"
-              xmlns="http://www.w3.org/TR/REC-html40">
-        <head><meta charset="utf-8"><title>Begnas di Tubo</title></head>
-        <body style="font-family:Calibri,Arial,sans-serif;">
-          <h2>Begnas di Tubo</h2>
-          <table style="border-collapse:collapse;width:100%;font-size:11pt;">
-            <thead>
-              <tr style="background:#f3f4f6;">
-                ${HEADERS.map((h) => `<th style="border:1px solid #999;padding:6px;text-align:left;">${escapeHtml(h)}</th>`).join("")}
-              </tr>
-            </thead>
-            <tbody>${bodyHtml}</tbody>
-          </table>
-        </body>
-        </html>`;
-    }
-
-    async function writeWordRows(fileHandle, dataRows) {
-      const writable = await fileHandle.createWritable();
-      await writable.write(new Blob(["\ufeff", buildWordHtml(dataRows)], { type: "application/msword" }));
-      await writable.close();
-    }
-
-    function isWordName(name) {
-      return /\.docx?$/i.test(name || "");
-    }
-
-    // Writes the FULL list of records back to the file (or downloads it
-    // when the browser can't write to a folder).
-    async function persistRecords(list) {
-      const rows = list.map(recordToRow);
-
-      if (window.showDirectoryPicker) {
-        if (isWordName(targetFileName)) {
-          await writeWordRows(targetFileHandle, rows);
-        } else {
-          await writeExcelRows(targetFileHandle, rows);
-        }
-        return;
-      }
-
-      // Fallback: no folder access, so download a fresh copy of everything.
-      const isWord = fileTypeSelect.value === "word";
-      targetFileName = isWord ? "begnas-di-tubo-stalls.doc" : "begnas-di-tubo-stalls.xlsx";
-      if (isWord) {
-        const blob = new Blob(["\ufeff", buildWordHtml(rows)], { type: "application/msword" });
-        const a = document.createElement("a");
-        a.href = URL.createObjectURL(blob);
-        a.download = targetFileName;
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-      } else {
-        const wb = XLSX.utils.book_new();
-        const ws = XLSX.utils.aoa_to_sheet([HEADERS, ...rows]);
-        XLSX.utils.book_append_sheet(wb, ws, "Begnas di Tubo");
-        XLSX.writeFile(wb, targetFileName);
-      }
-    }
-
-    async function connectFolder(dirHandle) {
-      selectedDirHandle = dirHandle;
-      targetFileHandle = null;
-      const info = await resolveTargetFile(dirHandle);
-      records = isWordName(info.name)
-        ? await readWordRecords(targetFileHandle)
-        : await readExcelRecords(targetFileHandle);
-
-      folderStatus.textContent = `Folder: "${dirHandle.name}" → ${info.name} (${info.created ? "Created" : "Found"}, ${records.length} record${records.length === 1 ? "" : "s"})`;
-      folderStatus.classList.add("connected");
-
-      if (editingId) exitEditMode();
-      renderLog();
-      return info;
-    }
-
-    async function ensureConnected() {
-      if (!window.showDirectoryPicker) return;
-      if (selectedDirHandle && targetFileHandle) return;
-      const handle = selectedDirHandle || (await window.showDirectoryPicker({ mode: "readwrite" }));
-      await connectFolder(handle);
-    }
-
-    pickDirBtn.addEventListener("click", async () => {
-      if (!window.showDirectoryPicker) {
-        showToast("Folder picker not supported in this browser; Save will download the file.");
-        return;
-      }
-      try {
-        const handle = await window.showDirectoryPicker({ mode: "readwrite" });
-        const info = await connectFolder(handle);
-        showToast(info.created ? `Created ${info.name}` : `Loaded ${records.length} record(s) from ${info.name}`);
-      } catch (err) {
-        if (err.name !== "AbortError") {
-          showToast("Folder error: " + err.message);
-        }
-      }
-    });
-
     /* ---------- Save Activity list ---------- */
 
     function renderLog() {
@@ -1041,14 +738,10 @@
 
       if (!records.length) {
         logCount.textContent = "";
-        const msg = window.showDirectoryPicker && !selectedDirHandle
-          ? "No records loaded. Choose a folder to load saved records, or fill in the form and save."
-          : "No records saved yet. Cached form info is deleted right after saving.";
-        saveLog.innerHTML = `<div class="empty">${msg}</div>`;
+        saveLog.innerHTML = `<div class="empty">No records saved yet. Cached form info is deleted right after saving.</div>`;
         return;
       }
 
-      // Newest first
       const visible = records
         .slice()
         .reverse()
@@ -1084,7 +777,7 @@
 
     searchInput.addEventListener("input", renderLog);
 
-    saveLog.addEventListener("click", async (e) => {
+    saveLog.addEventListener("click", (e) => {
       const btn = e.target.closest("button[data-action]");
       if (!btn) return;
       const id = btn.dataset.id;
@@ -1098,20 +791,15 @@
 
       if (btn.dataset.action === "delete") {
         const label = rec.dims ? `${rec.name} (${rec.dims})` : rec.name;
-        if (!confirm(`Delete the record for ${label}?\nThis also removes it from the saved file.`)) return;
-        try {
-          const next = records.filter((r) => r.id !== id);
-          await persistRecords(next);
-          records = next;
-          if (editingId === id) {
-            exitEditMode();
-          } else {
-            renderLog();
-          }
-          showToast("Record deleted");
-        } catch (err) {
-          showToast("Delete failed: " + err.message);
+        if (!confirm(`Delete the record for ${label}?`)) return;
+        const next = records.filter((r) => r.id !== id);
+        persistRecords(next);
+        if (editingId === id) {
+          exitEditMode();
+        } else {
+          renderLog();
         }
+        showToast("Record deleted");
       }
     });
 
@@ -1143,7 +831,7 @@
       formTitle.textContent = "Stall Details";
       editBanner.classList.add("hidden");
       saveBtn.textContent = "Save";
-      restoreCachedFormInfo(); // bring back any unfinished new entry
+      restoreCachedFormInfo();
       computeTotals();
       renderLog();
     }
@@ -1152,67 +840,59 @@
 
     /* ---------- Save / Update ---------- */
 
-    form.addEventListener("submit", async (e) => {
+    form.addEventListener("submit", (e) => {
       e.preventDefault();
       const parsed = validateForm();
       if (!parsed) return;
 
       const paid = paidStatusSelect.value === "paid";
       const wasEditing = Boolean(editingId);
+      const current = loadStoredRecords();
 
-      try {
-        await ensureConnected(); // may load existing records from the file
-
-        let next;
-        if (wasEditing) {
-          const existing = getEditingRecord();
-          if (!existing) {
-            showToast("That record no longer exists.");
-            exitEditMode();
-            return;
-          }
-          const total = existing.permitRate + existing.peddlersTax + (parsed.area * existing.pricePerSqm * parsed.days);
-          const updated = { ...existing, name: parsed.name, dims: parsed.dims, area: parsed.area, days: parsed.days, total, paid };
-          next = records.map((r) => (r.id === existing.id ? updated : r));
-        } else {
-          const { permitRate, pricePerSqm, peddlersTax } = getRates();
-          const total = permitRate + peddlersTax + (parsed.area * pricePerSqm * parsed.days);
-          next = [
-            ...records,
-            {
-              id: uid(),
-              name: parsed.name,
-              permitRate,
-              dims: parsed.dims,
-              area: parsed.area,
-              pricePerSqm,
-              days: parsed.days,
-              peddlersTax,
-              total,
-              paid,
-              savedAt: new Date().toLocaleString()
-            }
-          ];
-        }
-
-        await persistRecords(next);
-        records = next;
-
-        if (wasEditing) {
+      let next;
+      if (wasEditing) {
+        const existing = current.find((r) => r.id === editingId);
+        if (!existing) {
+          showToast("That record no longer exists.");
           exitEditMode();
-          showToast("Record updated!");
-        } else {
-          form.reset();
-          deleteCachedInfo();
-          computeTotals();
-          renderLog();
-          fullNameInput.focus();
-          showToast("Saved & deleted cached info!");
+          return;
         }
-      } catch (err) {
-        if (err.name !== "AbortError") {
-          showToast("Save failed: " + err.message);
-        }
+        const total = existing.permitRate + existing.peddlersTax + (parsed.area * existing.pricePerSqm * parsed.days);
+        const updated = { ...existing, name: parsed.name, dims: parsed.dims, area: parsed.area, days: parsed.days, total, paid };
+        next = current.map((r) => (r.id === existing.id ? updated : r));
+      } else {
+        const { permitRate, pricePerSqm, peddlersTax } = getRates();
+        const total = permitRate + peddlersTax + (parsed.area * pricePerSqm * parsed.days);
+        next = [
+          ...current,
+          {
+            id: uid(),
+            name: parsed.name,
+            permitRate,
+            dims: parsed.dims,
+            area: parsed.area,
+            pricePerSqm,
+            days: parsed.days,
+            peddlersTax,
+            total,
+            paid,
+            savedAt: new Date().toLocaleString()
+          }
+        ];
+      }
+
+      persistRecords(next);
+
+      if (wasEditing) {
+        exitEditMode();
+        showToast("Record updated!");
+      } else {
+        form.reset();
+        deleteCachedInfo();
+        computeTotals();
+        renderLog();
+        fullNameInput.focus();
+        showToast("Saved & deleted cached info!");
       }
     });
 
